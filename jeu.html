@@ -5237,6 +5237,610 @@ const HARD_FINALS = FINALS.filter(isHardFinal);
 function pickFinal(){ const [cat,text] = pickFrom(HARD_FINALS.length ? HARD_FINALS : FINALS,'f2'); return {cat, text, answers:[text]}; }
 function pickDouble(){ const [parts, ans] = pickFrom(DOUBLES,'d'); return {cat:'Double sens', text: parts.join(' OU '), answers:[parts.join(' OU ')], parts, bonus: ans}; }
 
+/* ---------------------- Répliques de l'animateur ---------------------- */
+// Chaque réplique fréquente a plusieurs versions ; on évite de répéter les dernières utilisées.
+const HOST_RECENT = {};
+function pickLine(key, arr){
+  const rec = HOST_RECENT[key] || (HOST_RECENT[key] = []);
+  let idx = arr.map((x,i)=>i).filter(i => !rec.includes(i)); if (!idx.length) idx = arr.map((x,i)=>i);
+  const i = idx[Math.floor(Math.random()*idx.length)];
+  rec.push(i); while (rec.length > Math.max(1, Math.min(5, Math.floor(arr.length/2)))) rec.shift();
+  return arr[i];
+}
+const ORDW = ['', 'première', 'deuxième', 'troisième', 'quatrième', 'cinquième', 'sixième'];
+function foundLine(L, n){ const c = {L, k: nb(n)}; return hl(n === 1 ? 'foundOne' : n >= 3 ? 'foundMany' : 'found', c); }
+const capF = s => s.charAt(0).toUpperCase() + s.slice(1);
+const NM = p => `<b>${esc(p.name)}</b>`;
+// hl(clé, contexte) : c.n = nom du joueur (HTML), c.L = lettre, c.k = nombre en lettres, c.g = gain, c.a = réponse
+function hl(key, c={}){ const f = pickLine(key, HOST[key]); return typeof f === 'function' ? f(c) : f; }
+const HOST = {
+  welcome: [
+    c => `${c.hello} et bienvenue sur le plateau de <b>La Roue de la Fortune</b> ! ${capF(c.when)}, nos candidats sont ${c.list}.`,
+    c => `Mesdames et messieurs, voici <b>La Roue de la Fortune</b> ! ${capF(c.when)}, ${c.list} vont tenter de faire tourner la chance.`,
+    c => `${c.hello} à tous ! Les lettres sont prêtes, la roue est huilée… ${capF(c.when)}, place à ${c.list} !`,
+    c => `${c.hello} et bienvenue ! ${capF(c.when)}, ${c.list} s'affrontent dans <b>La Roue de la Fortune</b>. Que la meilleure mémoire gagne !`,
+    c => `Applaudissez bien fort ${c.list} ! ${capF(c.when)}, c'est parti pour <b>La Roue de la Fortune</b> !`
+  ],
+  yourTurn: [
+    c => `À vous, ${c.n} !`, c => `La main est à ${c.n} !`, c => `${c.n}, à vous de jouer !`,
+    c => `${c.n}, que faisons-nous ?`, c => `C'est votre tour, ${c.n} !`, c => `${c.n}, on vous écoute !`,
+    c => `${c.n}, la roue n'attend que vous.`, c => `${c.n}, quelle sera votre stratégie ?`
+  ],
+  yourTurnRich: [
+    c => `${c.n}, déjà ${c.g} en cagnotte… on continue ?`, c => `${c.g} pour ${c.n} ! On tente encore la roue, ou on assure ?`,
+    c => `${c.n}, avec ${c.g} en poche, tout est permis !`
+  ],
+  pickCons: [
+    c => `${c.lab} ${c.n}, choisissez une consonne.`, c => `${c.lab} ${c.n}, votre consonne ?`,
+    c => `${c.lab} Une consonne, ${c.n} ?`, c => `${c.lab} ${c.n}, quelle consonne ?`, c => `${c.lab} On vous écoute, ${c.n}.`
+  ],
+  found: [
+    c => `Il y a ${c.k} « ${c.L} » !`, c => `Oui ! ${capF(c.k)} « ${c.L} » !`, c => `${capF(c.k)} « ${c.L} » au tableau !`,
+    c => `Bien vu ! ${capF(c.k)} « ${c.L} ».`, c => `Le « ${c.L} » est là, ${c.k} fois !`
+  ],
+  foundOne: [
+    c => `Il y a un « ${c.L} » !`, c => `Un « ${c.L} » ! Un seul, mais il compte.`, c => `Oui, un « ${c.L} » !`,
+    c => `Un petit « ${c.L} », c'est toujours ça !`, c => `Le « ${c.L} » est bien là !`
+  ],
+  foundMany: [
+    c => `${capF(c.k)} « ${c.L} » ! Le tableau s'illumine !`, c => `Carton plein : ${c.k} « ${c.L} » !`,
+    c => `${capF(c.k)} « ${c.L} » ! Joli coup !`, c => `Ouh là ! ${capF(c.k)} « ${c.L} » d'un coup !`,
+    c => `${capF(c.k)} « ${c.L} » ! Le public adore !`
+  ],
+  absent: [
+    c => `Désolé, il n'y a pas de « ${c.L} ». La main passe.`, c => `Pas de « ${c.L} » ! La main passe.`,
+    c => `Aïe, aucun « ${c.L} » dans cette énigme. Au suivant !`, c => `Le « ${c.L} » n'est pas invité ce soir… La main passe.`,
+    c => `Raté, pas de « ${c.L} » ! Le public compatit.`, c => `Hélas, zéro « ${c.L} ». La main passe.`,
+    c => `Le tableau reste de marbre : pas de « ${c.L} ».`, c => `Le « ${c.L} » a pris des vacances. La main passe.`
+  ],
+  absentVowel: [
+    c => `Pas de « ${c.L} »… La main passe.`, c => `Aucun « ${c.L} » ! ${fmt(VOWEL_COST)} pour le plaisir de demander… La main passe.`,
+    c => `Pas de « ${c.L} » ! Une voyelle bien chère… La main passe.`, c => `Le « ${c.L} » ? Absent ! La main passe.`,
+    c => `Hélas, pas de « ${c.L} » dans cette énigme. La main passe.`
+  ],
+  buyVowel: [
+    c => `Quelle voyelle voulez-vous acheter ?`, c => `Quelle voyelle vous ferait plaisir ?`,
+    c => `Une voyelle, ${c.n} ? Laquelle ?`, c => `Faites votre choix parmi les voyelles !`
+  ],
+  aiSolve: [
+    c => `${c.n} veut résoudre l'énigme !`, c => `${c.n} pense avoir trouvé !`, c => `${c.n} se lance !`,
+    c => `Tiens, ${c.n} a une idée…`, c => `${c.n} tente sa chance !`, c => `Silence… ${c.n} va proposer une réponse.`
+  ],
+  humanSolve: [
+    c => `${c.n}, complétez l'énigme dans le tableau.`, c => `À vous de compléter, ${c.n} !`,
+    c => `${c.n}, on vous écoute : complétez le tableau.`, c => `Allez-y, ${c.n} !`
+  ],
+  wrongSolve: [
+    c => `Ce n'est pas la bonne réponse… La main passe.`, c => `Non, ce n'est pas ça ! Bien tenté, ${c.n}.`,
+    c => `Hélas non ! Le tableau garde son secret.`, c => `Pas tout à fait… La main passe.`,
+    c => `Raté ! Mais l'audace, ça se salue.`, c => `Non ! Le public retient son souffle… et la main passe.`
+  ],
+  bankrupt: [
+    c => `Banqueroute ! ${c.n} perd sa cagnotte de ${c.g}. La main passe.`,
+    c => `Oh non ! La banqueroute engloutit les ${c.g} de ${c.n}…`,
+    c => `Banqueroute ! ${c.g} qui s'envolent… Courage, ${c.n} !`,
+    c => `La case noire a encore frappé ! Adieu les ${c.g}, ${c.n}.`,
+    c => `Banqueroute ! Le public a mal pour vous, ${c.n} : ${c.g} perdus.`
+  ],
+  bankruptBig: [
+    c => `Banqueroute ! ${c.g} partis en fumée… On respire un grand coup, ${c.n}.`,
+    c => `Non, non, non ! Banqueroute ! ${c.g}… Le public est sous le choc.`,
+    c => `Banqueroute ! ${c.g} envolés… Je crois que la roue vient de se faire un ennemi.`
+  ],
+  bankruptEmpty: [
+    c => `Banqueroute ! Heureusement, ${c.n} n'avait rien à perdre.`,
+    c => `Banqueroute… mais une cagnotte vide ne craint rien ! La main passe.`,
+    c => `Banqueroute ! Comme on dit : qui n'a rien ne perd rien. La main passe.`
+  ],
+  bankruptAgain: [
+    c => `Encore une banqueroute pour ${c.n} ! La roue vous a pris en grippe.`,
+    c => `${capF(c.ord)} banqueroute pour ${c.n}… C'est un abonnement ?`,
+    c => `Banqueroute, encore ! ${c.n}, la roue vous en veut personnellement.`
+  ],
+  pass: [
+    c => `Passe ! La main passe au joueur suivant.`, c => `Passe ! Rien de perdu, juste un tour pour rien.`,
+    c => `Case Passe… ${c.n} regarde la main s'éloigner.`, c => `Passe ! La roue a décidé de faire une pause pour ${c.n}.`,
+    c => `Passe ! Pas de perte, pas de gain, au suivant.`
+  ],
+  caverne: [
+    c => `Caverne ! ${c.n} empoche ${c.g} et rejoue !`, c => `Sésame, ouvre-toi ! ${c.g} pour ${c.n}, qui rejoue !`,
+    c => `La caverne d'Ali Baba ! ${c.g} de plus pour ${c.n}, et on rejoue !`
+  ],
+  quickIntro: [
+    c => `Énigme rapide — thème ${c.cat}.`, c => `Doigts sur les buzzers ! Thème : ${c.cat}.`,
+    c => `Attention, ça va vite ! Thème : ${c.cat}.`, c => `Énigme rapide ! Le thème : ${c.cat}.`,
+    c => `Prêts à buzzer ? Thème : ${c.cat}.`
+  ],
+  buzzed: [
+    c => `${c.n} a buzzé !`, c => `Buzz de ${c.n} !`, c => `${c.n} dégaine en premier !`,
+    c => `C'est ${c.n} qui buzze !`, c => `${c.n}, vous avez la parole !`
+  ],
+  buzzWrong: [
+    c => `Mauvaise réponse ! ${c.n} ne peut plus buzzer.`, c => `Non ! ${c.n} est hors-jeu pour cette énigme.`,
+    c => `Un peu trop vite ! ${c.n} ne peut plus buzzer.`, c => `Raté ! Les autres, c'est votre chance !`
+  ],
+  nobody: [
+    c => `Personne n'a trouvé ! La réponse était « ${c.a} ».`, c => `Le tableau a gagné cette fois ! C'était « ${c.a} ».`,
+    c => `Silence sur le plateau… Il fallait trouver « ${c.a} ».`, c => `Personne ? C'était pourtant « ${c.a} » !`
+  ],
+  bravo: [
+    c => `Bravo ${c.n} !`, c => `Bien joué, ${c.n} !`, c => `Quelle rapidité, ${c.n} !`, c => `Dans le mille, ${c.n} !`,
+    c => `Excellent, ${c.n} !`, c => `Fulgurant, ${c.n} !`, c => `Chapeau, ${c.n} !`
+  ],
+  early: [ `Avec si peu de lettres, chapeau !`, `Trouvé avec la moitié du tableau vide !`, `Même pas besoin de toutes les lettres !` ],
+  roundWin: [
+    c => `Bravo ${c.n}, c'est la bonne réponse !`, c => `Oui ! C'est gagné pour ${c.n} !`,
+    c => `Exactement ! La manche est pour ${c.n} !`, c => `Superbe, ${c.n} !`, c => `${c.n} remporte la manche !`,
+    c => `C'est ça ! Bravo ${c.n} !`
+  ],
+  exprLetter: [ c => `${c.n}, la solution ?`, c => `${c.n}, vous l'avez ?`, c => `${c.n}, une idée ?`, c => `Alors, ${c.n} ?` ],
+  exprAbsent: [ c => `Pas de « ${c.L} » ! Au suivant.`, c => `Aucun « ${c.L} » ! Suivant !`, c => `Le « ${c.L} » ? Absent ! Au suivant.`, c => `Raté pour le « ${c.L} » ! Au suivant.` ],
+  exprPass: [ c => `${c.n} passe.`, c => `${c.n} préfère attendre.`, c => `${c.n} laisse passer.`, c => `Pas encore pour ${c.n}.` ],
+  finalWon: [
+    c => `BRAVO ${c.n} ! C'était bien « ${c.a} ». Ouvrons l'enveloppe…`,
+    c => `OUI ! « ${c.a} » ! Quel sang-froid, ${c.n} ! Voyons ce que cache l'enveloppe…`,
+    c => `C'est gagné ! « ${c.a} », bravo ${c.n} ! Le moment de vérité : l'enveloppe…`
+  ],
+  finalLost: [
+    c => `Le temps est écoulé… La réponse était « ${c.a} ». Voyons ce que contenait l'enveloppe…`,
+    c => `Dommage, c'est fini ! Il fallait trouver « ${c.a} ». Si près du but… Ouvrons quand même l'enveloppe.`,
+    c => `Trop tard ! C'était « ${c.a} ». On regarde l'enveloppe… courage.`
+  ],
+  factIntro: [ 'Le saviez-vous ?', 'Petite anecdote !', 'Une info pour votre culture ?', 'Anecdote du jour !', 'Pour briller en société…', 'Petit bonus culture !' ],
+  results: [
+    c => `Et c'est terminé ! ${c.n} remporte la partie avec ${c.g}. Merci à tous, et à très bientôt sur <b>La Roue de la Fortune</b> !`,
+    c => `Quelle partie ! Victoire de ${c.n} avec ${c.g} ! Bravo à nos candidats, et à la prochaine !`,
+    c => `${c.n} l'emporte avec ${c.g} ! Merci d'avoir joué, et que la roue soit avec vous !`
+  ]
+};
+// Petites remarques par thème, quand on n'a pas d'anecdote sur la réponse
+const CAT_QUIPS = {
+  'Cuisine': ['Bon, qui a faim maintenant ?', 'Attention, le public commence à saliver.', 'Je note la recette pour ce soir.'],
+  'Boisson': ['Santé ! Avec modération, bien sûr.', 'Ça donne soif, ce jeu.'],
+  'Animaux': ['Aucun animal n\'a été maltraité pendant cette énigme.', 'Les amis des bêtes apprécieront !'],
+  'Animal': ['Aucun animal n\'a été maltraité pendant cette énigme.'],
+  'Expression': ['Une expression bien de chez nous !', 'Celle-là, on l\'a tous dite au moins une fois.'],
+  'Proverbe': ['Comme disait ma grand-mère…', 'La sagesse populaire a toujours raison !'],
+  'Sport': ['Et sans même transpirer !', 'Une réponse en pleine forme !'],
+  'Météo': ['Contrairement à la météo, cette réponse-là était sûre.', 'Sortez les parapluies… ou les lunettes de soleil !'],
+  'Espace': ['Une réponse stellaire !', 'Houston, nous avons… une bonne réponse !'],
+  'Corps humain': ['Une réponse qui vient du cœur !', 'Votre médecin serait fier de vous.'],
+  'Cinéma': ['Silence, on tourne… la roue !', 'Et l\'Oscar de la bonne réponse est attribué à…'],
+  'Chanson': ['Je ne vous demande pas de la chanter… quoique !', 'Vous l\'avez dans la tête maintenant, hein ?'],
+  'Musique': ['Ça, c\'est de la musique à mes oreilles !', 'Une réponse en parfaite harmonie.'],
+  'Géographie': ['Un vrai GPS humain !', 'Les profs de géo applaudissent.'],
+  'Lieu': ['Bon voyage !', 'On y va quand ?'],
+  'Vacances': ['Ça sent déjà la crème solaire !', 'Qui a pensé à la valise ?'],
+  'Histoire': ['Les profs d\'histoire seraient fiers.', 'Une réponse qui entre dans l\'Histoire !'],
+  'Littérature': ['Les bibliothécaires applaudissent.', 'Une réponse qui se lit comme un roman !'],
+  'Personnalité': ['Une sacrée personnalité !', 'Un nom que tout le monde connaît !'],
+  'Personnage': ['Un personnage qui a marqué des générations !', 'Un grand classique !'],
+  'Métier': ['Un beau métier !', 'Si vous cherchez une reconversion…'],
+  'Objet': ['Qui n\'en a pas un chez soi ?', 'Un objet bien pratique !'],
+  'Phrase courante': ['On l\'entend tous les jours !', 'Une phrase qu\'on connaît par cœur.'],
+  'Événement': ['Un moment qu\'on n\'oublie pas !', 'Un grand moment !'],
+  'Fruits et légumes': ['Pensez à vos cinq fruits et légumes par jour !', 'Une réponse pleine de vitamines !'],
+  'Jeux et jouets': ['Qui veut jouer après l\'émission ?', 'Retour en enfance garanti !'],
+  'Nature': ['Une bouffée d\'air frais !', 'Mère Nature approuve.'],
+  'Transport': ['Tout le monde descend !', 'Attachez vos ceintures !'],
+  'École': ['Bonne note pour vous !', 'Vingt sur vingt !'],
+  'Télévision': ['Ça me rappelle des souvenirs de plateau !', 'Une réponse qui crève l\'écran !'],
+  'Mythologie': ['Les dieux de l\'Olympe sont impressionnés.', 'Une réponse divine !'],
+  'Mode': ['Une réponse très tendance !', 'Toujours à la pointe de la mode !'],
+  'Maison': ['On est bien chez soi !', 'Comme à la maison !']
+};
+// Anecdotes sur certaines réponses (clé = réponse, avec ou sans article ; « Thème|RÉPONSE » pour lever une ambiguïté)
+const FACTS = {
+  // --- Lieux ---
+  'TOUR EIFFEL': ['La tour Eiffel devait être démontée vingt ans après l\'Exposition universelle de 1889 : ses antennes de radio l\'ont sauvée.', 'Avec la chaleur, la tour Eiffel grandit d\'une quinzaine de centimètres en été.'],
+  'MONT-SAINT-MICHEL': ['Aux grandes marées, on dit que la mer y monte « à la vitesse d\'un cheval au galop ».'],
+  'DUNE DU PILAT': ['La dune du Pilat est la plus haute dune d\'Europe : elle dépasse les cent mètres.'],
+  'CHÂTEAU DE VERSAILLES': ['La galerie des Glaces de Versailles compte 357 miroirs.'],
+  'CHUTES DU NIAGARA': ['En 1901, Annie Edson Taylor a descendu les chutes du Niagara dans un tonneau… à 63 ans !'],
+  'GRANDE MURAILLE DE CHINE': ['Contrairement à la légende, la Grande Muraille n\'est pas visible à l\'œil nu depuis la Lune.'],
+  'ARC DE TRIOMPHE': ['En 1919, l\'aviateur Charles Godefroy est passé en avion sous l\'Arc de triomphe !'],
+  'MUSÉE DU LOUVRE': ['Le Louvre est le musée le plus visité au monde.'],
+  'PYRAMIDE DU LOUVRE': ['La pyramide du Louvre a été conçue par l\'architecte Ieoh Ming Pei et inaugurée en 1989.'],
+  'STATUE DE LA LIBERTÉ': ['La statue de la Liberté est un cadeau de la France, et sa structure intérieure a été conçue par Gustave Eiffel.'],
+  'BIG BEN': ['Big Ben n\'est pas le nom de la tour, mais celui de sa grosse cloche !'],
+  'TOUR DE PISE': ['La tour de Pise a commencé à pencher dès sa construction, au XIIe siècle, à cause d\'un sol trop mou.'],
+  'COLISÉE': ['Le Colisée pouvait accueillir environ 50 000 spectateurs.'],
+  'FONTAINE DE TREVI': ['Plus d\'un million d\'euros de pièces sont repêchés chaque année dans la fontaine de Trevi, et reversés à une œuvre caritative.'],
+  'VATICAN': ['Le Vatican est le plus petit État du monde : moins d\'un demi-kilomètre carré.'],
+  'MANNEKEN-PIS': ['Le Manneken-Pis possède une garde-robe de plus de mille costumes !'],
+  'ATOMIUM': ['L\'Atomium représente un cristal de fer agrandi 165 milliards de fois.'],
+  'TAJ MAHAL': ['Le Taj Mahal est un mausolée construit par l\'empereur Shah Jahan pour son épouse, Mumtaz Mahal.'],
+  'MONT EVEREST': ['L\'Everest culmine à 8 849 mètres, et il grandit encore de quelques millimètres par an.'],
+  'MONT BLANC': ['Le mont Blanc n\'a pas d\'altitude fixe : sa calotte de neige le fait varier de quelques mètres.'],
+  'PONT DU GARD': ['Le pont du Gard est un aqueduc romain de près de 2 000 ans, construit sans mortier.'],
+  'CITÉ DE CARCASSONNE': ['La cité de Carcassonne compte trois kilomètres de remparts et plus de cinquante tours.'],
+  'PALAIS DES PAPES': ['Au XIVe siècle, sept papes ont résidé à Avignon.'],
+  'BASILIQUE DU SACRÉ-CŒUR': ['Le Sacré-Cœur reste blanc grâce à sa pierre, qui blanchit sous la pluie.'],
+  'CATHÉDRALE NOTRE-DAME': ['Notre-Dame de Paris a rouvert ses portes en décembre 2024, cinq ans après l\'incendie.'],
+  'OPÉRA GARNIER': ['Sous l\'Opéra Garnier se cache un vrai réservoir d\'eau, qui a inspiré Le Fantôme de l\'Opéra.'],
+  'MOULIN ROUGE': ['Le Moulin Rouge a ouvert en 1889, la même année que la tour Eiffel.'],
+  'PONT NEUF': ['Malgré son nom, le Pont Neuf est le plus vieux pont de Paris encore debout.'],
+  'PANTHÉON': ['C\'est au Panthéon que Léon Foucault a montré la rotation de la Terre avec son pendule, en 1851.'],
+  'INVALIDES': ['Les cendres de Napoléon sont arrivées aux Invalides en 1840.'],
+  'CHÂTEAU DE CHAMBORD': ['Le célèbre escalier à double révolution de Chambord permet de monter et descendre sans se croiser.'],
+  'CHÂTEAU DE CHENONCEAU': ['On surnomme Chenonceau « le château des Dames », tant de femmes ont marqué son histoire.'],
+  'STONEHENGE': ['Certaines pierres de Stonehenge viennent du pays de Galles, à plus de 200 kilomètres.'],
+  'PARTHÉNON': ['Le Parthénon était dédié à Athéna, protectrice d\'Athènes.'],
+  'ACROPOLE D\'ATHÈNES': ['Le Parthénon, sur l\'Acropole, était dédié à Athéna, protectrice de la ville.'],
+  'PYRAMIDES DE GIZEH': ['La pyramide de Khéops est restée le plus haut monument du monde pendant près de 4 000 ans.'],
+  'Lieu|SPHINX': ['Le Grand Sphinx de Gizeh mesure environ 73 mètres de long.'],
+  'CANAL DE SUEZ': ['Le canal de Suez a été inauguré en 1869, sous la direction du Français Ferdinand de Lesseps.'],
+  'MONT KILIMANDJARO': ['Le Kilimandjaro est le plus haut sommet d\'Afrique : 5 895 mètres.'],
+  'DÉSERT DU SAHARA': ['Le Sahara est le plus grand désert chaud du monde, presque aussi vaste que les États-Unis.'],
+  'CITÉ INTERDITE': ['Selon la légende, la Cité interdite compte 9 999 pièces. En réalité, un peu moins de 9 000.'],
+  'OPÉRA DE SYDNEY': ['Le toit de l\'Opéra de Sydney est recouvert de plus d\'un million de tuiles.'],
+  'GRANDE BARRIÈRE DE CORAIL': ['La Grande Barrière de corail est la plus grande structure vivante du monde, visible depuis l\'espace.'],
+  'CHRIST RÉDEMPTEUR': ['Le Christ Rédempteur de Rio a été conçu par le sculpteur français Paul Landowski.'],
+  'ÎLE DE PÂQUES': ['L\'île de Pâques doit son nom au navigateur Jakob Roggeveen, qui l\'a atteinte le jour de Pâques 1722.'],
+  'MACHU PICCHU': ['Le Machu Picchu a été révélé au grand public en 1911 par l\'explorateur Hiram Bingham.'],
+  'SAGRADA FAMILIA': ['La Sagrada Família est en construction depuis 1882 !'],
+  'PONT DU GOLDEN GATE': ['La couleur du Golden Gate porte un nom officiel : « orange international ».'],
+  'EMPIRE STATE BUILDING': ['L\'Empire State Building a été construit en à peine plus d\'un an, entre 1930 et 1931.'],
+  'CENTRAL PARK': ['Central Park est plus grand que la principauté de Monaco.'],
+  'GRAND CANYON': ['Le Grand Canyon atteint près de 1 800 mètres de profondeur.'],
+  'LAS VEGAS': ['Las Vegas signifie « les prairies » en espagnol.'],
+  'HOLLYWOOD': ['Le célèbre panneau disait à l\'origine « Hollywoodland » : c\'était une publicité immobilière !'],
+  'VIADUC DE MILLAU': ['Avec ses pylônes, le viaduc de Millau culmine à 343 mètres : plus haut que la tour Eiffel !'],
+  'TUNNEL SOUS LA MANCHE': ['Le tunnel sous la Manche mesure 50 kilomètres, dont 38 sous la mer.'],
+  'MONT FUJI': ['Le mont Fuji est un volcan toujours actif ; sa dernière éruption date de 1707.'],
+  'BAIE D\'ALONG': ['Selon la légende, la baie d\'Along a été façonnée par un dragon descendu des montagnes.'],
+  'LAC LÉMAN': ['Le Léman est le plus grand lac alpin d\'Europe de l\'Ouest.'],
+  'CAMARGUE': ['En Camargue, les flamants roses doivent leur couleur aux petites crevettes qu\'ils mangent.'],
+  'FALAISES D\'ÉTRETAT': ['L\'aiguille d\'Étretat a inspiré à Maurice Leblanc L\'Aiguille creuse, une aventure d\'Arsène Lupin.'],
+  'MER DE GLACE': ['La Mer de Glace est le plus grand glacier de France.'],
+  'LAC TITICACA': ['Le Titicaca est le plus haut lac navigable du monde, à plus de 3 800 mètres.'],
+  'MER MORTE': ['La mer Morte est si salée qu\'on y flotte sans aucun effort.'],
+  'NIL': ['Le Nil et l\'Amazone se disputent toujours le titre de plus long fleuve du monde.'],
+  'FLEUVE AMAZONE': ['L\'Amazone déverse plus d\'eau dans l\'océan que les sept fleuves suivants réunis.'],
+  'LOIRE': ['La Loire est le plus long fleuve de France : un peu plus de 1 000 kilomètres.'],
+  'GROENLAND': ['Le Groenland est la plus grande île du monde, si l\'on ne compte pas l\'Australie, qui est un continent.'],
+  'ISLANDE': ['Il n\'y a pratiquement pas de moustiques en Islande !'],
+  'AUSTRALIE': ['L\'Australie compte plus de kangourous que d\'habitants.'],
+  'CANADA': ['Le Canada possède le plus long littoral du monde.'],
+  'SUISSE': ['La Suisse a quatre langues nationales : allemand, français, italien et romanche.'],
+  'RUSSIE': ['La Russie s\'étend sur onze fuseaux horaires.'],
+  'MADAGASCAR': ['Les lémuriens ne vivent à l\'état sauvage qu\'à Madagascar.'],
+  'ANTARCTIQUE': ['L\'Antarctique est le plus grand désert du monde : il n\'y tombe presque rien.'],
+  'PÔLE NORD': ['Le pôle Nord n\'est posé sur aucun continent : ce n\'est que de la glace qui flotte sur l\'océan.'],
+  'ÉQUATEUR': ['À l\'équateur, le jour et la nuit durent environ douze heures toute l\'année.'],
+  'MÉRIDIEN DE GREENWICH': ['Jusqu\'en 1911, la France réglait encore ses horloges sur le méridien de Paris.'],
+  'VILLE ROSE': ['Toulouse doit son surnom de Ville rose à ses briques en terre cuite.'],
+  'CITÉ PHOCÉENNE': ['Marseille a été fondée vers 600 avant J.-C. par des Grecs venus de Phocée.'],
+  'CAPITALE DES GAULES': ['Lyon, l\'antique Lugdunum, était la capitale des Gaules à l\'époque romaine.'],
+  'PLACE STANISLAS': ['La place Stanislas porte le nom du dernier duc de Lorraine, beau-père de Louis XV.'],
+  'COL DU TOURMALET': ['Le Tourmalet est le col le plus souvent franchi de l\'histoire du Tour de France.'],
+  'MONT VENTOUX': ['On surnomme le mont Ventoux le « Géant de Provence ».'],
+  'ALPE D\'HUEZ': ['La montée de l\'Alpe d\'Huez compte 21 virages, chacun dédié à un vainqueur d\'étape.'],
+  'PÉRIPHÉRIQUE': ['Le périphérique parisien mesure environ 35 kilomètres. À l\'heure de pointe, on a le temps de les compter un par un.'],
+  'STADE DE FRANCE': ['Le Stade de France a été construit pour la Coupe du monde 1998.'],
+  'ROLAND-GARROS': ['Roland Garros était un aviateur : le premier à traverser la Méditerranée en avion, en 1913.'],
+  'DISNEYLAND PARIS': ['Disneyland Paris a ouvert ses portes en 1992.'],
+  'CORSE': ['On surnomme la Corse « l\'île de Beauté ».'],
+  'SAINT-MALO': ['Saint-Malo est la ville natale de l\'explorateur Jacques Cartier et du corsaire Surcouf.'],
+  'CASINO DE MONTE-CARLO': ['Les Monégasques n\'ont pas le droit de jouer au casino de Monte-Carlo !'],
+  'KREMLIN': ['Kremlin signifie tout simplement « forteresse » en russe.'],
+  'PLACE ROUGE': ['En vieux russe, le mot « rouge » voulait aussi dire « beau » : c\'est la « belle place » !'],
+  'MUR DE BERLIN': ['Le mur de Berlin est tombé le 9 novembre 1989, après 28 ans d\'existence.'],
+  'MONT OLYMPE': ['Le mont Olympe, demeure des dieux, culmine à près de 2 918 mètres.'],
+  // --- Animaux ---
+  'HÉRISSON': ['Un hérisson adulte porte entre 5 000 et 7 000 piquants.'],
+  'COCCINELLE': ['Une coccinelle peut dévorer des dizaines de pucerons par jour : la meilleure amie du jardinier !'],
+  'ÉLÉPHANT D\'AFRIQUE': ['L\'éléphant d\'Afrique est le plus grand animal terrestre ; il passe plus de douze heures par jour à manger.'],
+  'GIRAFE': ['La girafe n\'a que sept vertèbres dans le cou, comme nous !'],
+  'ZÈBRE': ['Les rayures de chaque zèbre sont uniques, comme des empreintes digitales.'],
+  'GUÉPARD': ['Le guépard est l\'animal terrestre le plus rapide : plus de 100 km/h en pointe.'],
+  'PANDA GÉANT': ['Le panda géant passe jusqu\'à quatorze heures par jour à manger du bambou.'],
+  'KOALA': ['Le koala dort jusqu\'à vingt heures par jour. Un modèle de sérénité.'],
+  'KANGOUROU': ['Le kangourou est incapable de reculer.'],
+  'PARESSEUX': ['Le paresseux ne descend de son arbre qu\'environ une fois par semaine… pour faire ses besoins.'],
+  'FOURMILIER': ['La langue du fourmilier géant mesure environ 60 centimètres.'],
+  'ORANG-OUTAN': ['Orang-outan signifie « homme de la forêt » en malais.'],
+  'DROMADAIRE': ['Le dromadaire a une bosse, le chameau deux. Et la bosse contient de la graisse, pas de l\'eau !'],
+  'CHAMEAU': ['Le chameau a deux bosses, le dromadaire une seule. Et elles sont remplies de graisse, pas d\'eau !'],
+  'LAMA': ['Le lama crache surtout… sur les autres lamas. Vous êtes rassurés ?'],
+  'RENNE': ['Chez le renne, les mâles comme les femelles portent des bois.'],
+  'CASTOR': ['Les dents du castor ne s\'arrêtent jamais de pousser.'],
+  'MARMOTTE': ['La marmotte hiberne environ six mois par an.'],
+  'LOUTRE': ['Les loutres de mer se tiennent par la patte pour dormir sans dériver.'],
+  'POISSON ROUGE': ['Le poisson rouge n\'a pas trois secondes de mémoire : il peut se souvenir de choses pendant des mois !'],
+  'CHIHUAHUA': ['Le chihuahua est la plus petite race de chien du monde.'],
+  'SAINT-BERNARD': ['Le saint-bernard doit son nom à l\'hospice du Grand-Saint-Bernard, où il secourait les voyageurs.'],
+  'DALMATIEN': ['Les chiots dalmatiens naissent tout blancs : leurs taches apparaissent ensuite.'],
+  'LÉVRIER': ['Le lévrier peut dépasser les 60 km/h.'],
+  'COCHON': ['Le cochon ne transpire presque pas : il se roule dans la boue pour se rafraîchir.'],
+  'PAON': ['Seul le mâle fait la roue. Et la femelle s\'appelle… la paonne.'],
+  'FLAMANT ROSE': ['Le flamant rose doit sa couleur aux petites crevettes qu\'il mange.'],
+  'PINGOUIN': ['Les pingouins volent ! Ce sont les manchots qui ne volent pas.'],
+  'MANCHOT EMPEREUR': ['Chez le manchot empereur, c\'est le père qui couve l\'œuf, environ deux mois, sans manger.'],
+  'ALBATROS': ['L\'albatros hurleur a la plus grande envergure de tous les oiseaux : plus de trois mètres.'],
+  'FAUCON PÈLERIN': ['En piqué, le faucon pèlerin dépasse les 300 km/h : c\'est l\'animal le plus rapide du monde.'],
+  'CHOUETTE': ['Une chouette peut tourner la tête d\'environ 270 degrés.'],
+  'PIE': ['La pie est l\'un des rares animaux à se reconnaître dans un miroir.'],
+  'COLIBRI': ['Le colibri est le seul oiseau capable de voler en marche arrière.'],
+  'AUTRUCHE': ['L\'œil de l\'autruche est plus gros que son cerveau. Et non, elle ne met pas la tête dans le sable.'],
+  'KIWI': ['La femelle kiwi pond un œuf énorme : environ un cinquième de son poids !'],
+  'CAMÉLÉON': ['Le caméléon change de couleur surtout pour communiquer et régler sa température, pas seulement pour se cacher.'],
+  'TORTUE GÉANTE': ['Les tortues géantes peuvent vivre plus de 150 ans.'],
+  'BALEINE BLEUE': ['La baleine bleue est le plus grand animal ayant jamais vécu sur Terre, dinosaures compris.'],
+  'CACHALOT': ['Le cachalot possède le plus gros cerveau du règne animal.'],
+  'ORQUE': ['L\'orque est en réalité le plus grand des dauphins.'],
+  'POISSON-CLOWN': ['Tous les poissons-clowns naissent mâles ; le plus grand du groupe peut devenir femelle.'],
+  'PIEUVRE': ['La pieuvre a trois cœurs et le sang bleu.'],
+  'Animaux|MÉDUSE': ['La méduse n\'a ni cerveau ni cœur, et elle est faite à 95 % d\'eau.'],
+  'ÉTOILE DE MER': ['L\'étoile de mer peut faire repousser un bras perdu.'],
+  'HOMARD': ['Le homard vivant est bleu ou brun : il ne devient rouge qu\'à la cuisson.'],
+  'SAUMON': ['Le saumon revient pondre dans la rivière où il est né.'],
+  'ANGUILLE': ['Les anguilles d\'Europe traversent l\'Atlantique pour se reproduire dans la mer des Sargasses.'],
+  'PAPILLON MONARQUE': ['Le monarque migre chaque année sur des milliers de kilomètres, du Canada jusqu\'au Mexique.'],
+  'ABEILLE': ['Pour produire un kilo de miel, les abeilles doivent butiner des millions de fleurs.'],
+  'MANTE RELIGIEUSE': ['La femelle mante religieuse dévore parfois le mâle pendant l\'accouplement. Romantique.'],
+  'VER LUISANT': ['Le ver luisant n\'est pas un ver : c\'est un coléoptère.'],
+  'ESCARGOT': ['L\'escargot possède des milliers de minuscules dents.'],
+  'ARAIGNÉE': ['À poids égal, le fil d\'araignée est plus résistant que l\'acier.'],
+  'MOUSTIQUE': ['Seules les femelles moustiques piquent.'],
+  'TYRANNOSAURE': ['Le tyrannosaure a vécu plus près de nous dans le temps que du stégosaure !'],
+  'MAMMOUTH LAINEUX': ['Des mammouths vivaient encore il y a 4 000 ans sur l\'île Wrangel, quand les pyramides étaient déjà construites.'],
+  'DODO': ['Le dodo vivait à l\'île Maurice ; il a disparu à la fin du XVIIe siècle.'],
+  'CIGALE': ['Seules les cigales mâles chantent.'],
+  'FENNEC': ['Par rapport à sa taille, le fennec a les plus grandes oreilles de tous les canidés.'],
+  'OURS POLAIRE': ['Sous sa fourrure blanche, l\'ours polaire a la peau noire.'],
+  'ROI DE LA SAVANE': ['Le lion, roi de la savane, dort jusqu\'à vingt heures par jour. Être roi, c\'est fatigant.'],
+  'SCORPION': ['Les scorpions brillent sous la lumière ultraviolette.'],
+  'LIBELLULE': ['Les libellules existaient déjà bien avant les dinosaures.'],
+  // --- Histoire ---
+  'PRISE DE LA BASTILLE': ['Le 14 juillet 1789, la Bastille ne comptait plus que sept prisonniers.'],
+  'SACRE DE NAPOLÉON': ['Lors de son sacre, en 1804, Napoléon s\'est couronné lui-même.'],
+  'PREMIERS PAS SUR LA LUNE': ['Les traces de pas des astronautes sont toujours sur la Lune : il n\'y a pas de vent pour les effacer.'],
+  'BATAILLE DE WATERLOO': ['La bataille de Waterloo a eu lieu en Belgique, le 18 juin 1815.'],
+  'BATAILLE D\'AUSTERLITZ': ['Austerlitz est surnommée « la bataille des Trois Empereurs ».'],
+  'TAXIS DE LA MARNE': ['En 1914, des centaines de taxis parisiens ont conduit des soldats au front… et le compteur tournait !'],
+  'ARMISTICE DU ONZE NOVEMBRE': ['L\'armistice de 1918 a été signé dans un wagon, en forêt de Compiègne, au petit matin.'],
+  'CODE CIVIL': ['Le Code civil, voulu par Napoléon, date de 1804.'],
+  'DÉCLARATION DES DROITS DE L\'HOMME': ['La Déclaration des droits de l\'homme et du citoyen a été adoptée le 26 août 1789.'],
+  'FUITE À VARENNES': ['Selon la tradition, Louis XVI aurait été reconnu grâce à son portrait imprimé sur un billet.'],
+  'EXIL À SAINTE-HÉLÈNE': ['Sainte-Hélène est une île perdue de l\'Atlantique Sud, à près de 2 000 km des côtes africaines.'],
+  'BATAILLE DE VERDUN': ['La bataille de Verdun a duré environ dix mois, de février à décembre 1916.'],
+  'CHUTE DU MUR DE BERLIN': ['Le mur de Berlin est tombé le 9 novembre 1989, après 28 ans d\'existence.'],
+  'KRACH DE MILLE NEUF CENT VINGT-NEUF': ['Le krach a commencé le jeudi 24 octobre 1929 : le fameux « jeudi noir ».'],
+  // --- Espace ---
+  'SYSTÈME SOLAIRE': ['Le Soleil représente plus de 99 % de la masse du système solaire.'],
+  'VOIE LACTÉE': ['La Voie lactée compte des centaines de milliards d\'étoiles.'],
+  'ÉTOILE POLAIRE': ['Contrairement à une idée reçue, l\'étoile Polaire n\'est pas la plus brillante du ciel.'],
+  'ÉTOILE FILANTE': ['Une étoile filante n\'est pas une étoile, mais une poussière qui brûle dans l\'atmosphère.'],
+  'TROU NOIR': ['Rien ne s\'échappe d\'un trou noir, pas même la lumière.'],
+  'PLANÈTE MARS': ['Mars est rouge à cause de la rouille : de l\'oxyde de fer recouvre son sol.'],
+  'PLANÈTE ROUGE': ['Mars abrite Olympus Mons, le plus haut volcan du système solaire.'],
+  'ANNEAUX DE SATURNE': ['Saturne est si peu dense qu\'elle flotterait dans une baignoire géante.'],
+  'Espace|JUPITER': ['La Grande Tache rouge de Jupiter est une tempête plus grande que la Terre.'],
+  'VÉNUS': ['Sur Vénus, un jour dure plus longtemps qu\'une année !'],
+  'Espace|MERCURE': ['Mercure est la plus petite planète du système solaire.'],
+  'URANUS ET NEPTUNE': ['Uranus tourne couchée sur le côté.'],
+  'FACE CACHÉE DE LA LUNE': ['La face cachée de la Lune n\'est pas plus sombre : elle reçoit autant de soleil que l\'autre.'],
+  'STATION SPATIALE INTERNATIONALE': ['La Station spatiale fait le tour de la Terre en environ 90 minutes : seize levers de soleil par jour !'],
+  'APESANTEUR': ['En apesanteur, les astronautes grandissent de quelques centimètres.'],
+  'BIG BANG': ['Le Big Bang a eu lieu il y a environ 13,8 milliards d\'années.'],
+  'SATELLITE': ['Le premier satellite artificiel, Spoutnik, a été lancé en 1957.'],
+  // --- Corps humain ---
+  'CŒUR': ['Le cœur bat environ 100 000 fois par jour.'],
+  'CERVEAU': ['Le cerveau consomme environ 20 % de l\'énergie du corps.'],
+  'SQUELETTE': ['Un adulte a 206 os, mais un bébé en a environ 300.'],
+  'ROTULE': ['Les bébés naissent sans rotule en os : elle est d\'abord en cartilage.'],
+  'TENDON D\'ACHILLE': ['Le tendon d\'Achille est le plus puissant du corps humain.'],
+  'EMPREINTES DIGITALES': ['Même les vrais jumeaux n\'ont pas les mêmes empreintes digitales.'],
+  'HOQUET': ['Le record du hoquet : 68 ans, détenu par l\'Américain Charles Osborne.'],
+  'FOIE': ['Le foie est capable de se régénérer.'],
+  'ESTOMAC': ['La paroi de l\'estomac se renouvelle en quelques jours pour ne pas se digérer elle-même.'],
+  'POUMONS': ['Le poumon gauche est un peu plus petit que le droit, pour laisser de la place au cœur.'],
+  'PEAU': ['La peau est le plus grand organe du corps humain.'],
+  // --- Mythologie ---
+  'CHEVAL DE TROIE': ['Le cheval de Troie n\'apparaît pas dans l\'Iliade : on le trouve notamment dans l\'Odyssée et l\'Énéide.'],
+  'TALON D\'ACHILLE': ['Thétis plongea Achille dans le Styx en le tenant par le talon : seul ce point resta vulnérable.'],
+  'BOÎTE DE PANDORE': ['Dans le mythe d\'origine, c\'était une jarre, pas une boîte !'],
+  'FIL D\'ARIANE': ['Grâce au fil d\'Ariane, Thésée a pu ressortir du labyrinthe après avoir vaincu le Minotaure.'],
+  'ICARE ET DÉDALE': ['Icare s\'est trop approché du soleil : la cire de ses ailes a fondu.'],
+  'NARCISSE': ['Narcisse est tombé amoureux de son reflet… et a donné son nom à une fleur.'],
+  'PROMÉTHÉE': ['Prométhée vola le feu aux dieux pour l\'offrir aux hommes.'],
+  'Mythologie|MÉDUSE': ['Le regard de Méduse changeait en pierre quiconque croisait ses yeux.'],
+  'PÉGASE LE CHEVAL AILÉ': ['Pégase est né du sang de Méduse, quand Persée lui trancha la tête.'],
+  'HERMÈS LE MESSAGER': ['Hermès, messager des dieux, est aussi le dieu des voyageurs… et des voleurs.'],
+  'DOUZE TRAVAUX D\'HERCULE': ['Au départ, Héraclès ne devait accomplir que dix travaux : deux ont été refusés et remplacés.'],
+  'ROMULUS ET RÉMUS': ['Selon la légende, Romulus a fondé Rome en 753 avant J.-C.'],
+  'THOR ET SON MARTEAU': ['En anglais, le jeudi, Thursday, est le jour de Thor !'],
+  'ATLANTIDE': ['L\'Atlantide a été décrite pour la première fois par le philosophe Platon.'],
+  // --- Personnalités ---
+  'NAPOLÉON BONAPARTE': ['Napoléon n\'était pas petit : environ 1,69 m, dans la moyenne de son époque.'],
+  'VICTOR HUGO': ['Victor Hugo a écrit une bonne partie des Misérables pendant son exil à Guernesey.'],
+  'MARIE CURIE': ['Marie Curie est la seule personne à avoir reçu deux prix Nobel dans deux sciences différentes.'],
+  'JULES VERNE': ['Jules Verne est l\'un des auteurs les plus traduits au monde.'],
+  'LOUIS PASTEUR': ['En 1885, Louis Pasteur a sauvé le jeune Joseph Meister grâce à son vaccin contre la rage.'],
+  'LÉONARD DE VINCI': ['Léonard de Vinci écrivait souvent en miroir, de droite à gauche. Il est mort en France, à Amboise.'],
+  'CHARLIE CHAPLIN': ['Selon une anecdote célèbre, Chaplin aurait perdu un concours de sosies de Charlot !'],
+  'MOZART': ['Mozart composait déjà ses premiers morceaux à cinq ans.'],
+  'LUDWIG VAN BEETHOVEN': ['Beethoven a composé sa Neuvième Symphonie alors qu\'il était presque totalement sourd.'],
+  'VINCENT VAN GOGH': ['Selon la légende, Van Gogh n\'aurait vendu qu\'un seul tableau de son vivant.'],
+  'CLAUDE MONET': ['Le mot « impressionnisme » vient d\'un tableau de Monet : Impression, soleil levant.'],
+  'MOLIÈRE': ['Molière est le nom de scène de Jean-Baptiste Poquelin.'],
+  'JEAN DE LA FONTAINE': ['Jean de La Fontaine a écrit plus de 240 fables.'],
+  'ANTOINE DE SAINT-EXUPÉRY': ['Le Petit Prince est l\'un des livres les plus traduits au monde.'],
+  'ALBERT EINSTEIN': ['Einstein a reçu le prix Nobel pour l\'effet photoélectrique, pas pour la relativité.'],
+  'THOMAS PESQUET': ['Thomas Pesquet a passé plus de 390 jours dans l\'espace.'],
+  'NEIL ARMSTRONG': ['Neil Armstrong a posé le pied sur la Lune le 21 juillet 1969, vers 4 heures du matin, heure française.'],
+  'LOUIS BRAILLE': ['Louis Braille a inventé son alphabet à seulement 15 ans.'],
+  'FRÈRES LUMIÈRE': ['La première projection publique payante des frères Lumière a eu lieu à Paris, en décembre 1895.'],
+  'FRÈRES MONTGOLFIER': ['Les premiers passagers d\'une montgolfière furent un mouton, un canard et un coq, en 1783.'],
+  'GUSTAVE EIFFEL': ['Gustave Eiffel a aussi conçu la structure intérieure de la statue de la Liberté.'],
+  'JACQUES-YVES COUSTEAU': ['Le commandant Cousteau a co-inventé le scaphandre autonome.'],
+  'CHRISTOPHE COLOMB': ['Christophe Colomb est mort persuadé d\'avoir atteint l\'Asie.'],
+  'YOURI GAGARINE': ['Youri Gagarine est devenu le premier homme dans l\'espace le 12 avril 1961.'],
+  'LOUIS BLÉRIOT': ['En 1909, Louis Blériot a traversé la Manche en avion en 37 minutes environ.'],
+  'CHARLES LINDBERGH': ['En 1927, Lindbergh a relié New York à Paris sans escale, en 33 heures et demie.'],
+  'PELÉ': ['Pelé est le seul joueur à avoir gagné trois Coupes du monde.'],
+  'USAIN BOLT': ['Usain Bolt détient le record du 100 mètres en 9,58 secondes depuis 2009.'],
+  'MICHAEL PHELPS': ['Michael Phelps a remporté 23 médailles d\'or olympiques.'],
+  'NADIA COMANECI': ['Nadia Comaneci a obtenu le premier 10 parfait de l\'histoire olympique, en 1976.'],
+  'RAFAEL NADAL': ['Rafael Nadal a remporté Roland-Garros quatorze fois.'],
+  'ZINEDINE ZIDANE': ['Zidane a marqué deux buts de la tête en finale de la Coupe du monde 1998.'],
+  'KYLIAN MBAPPÉ': ['Kylian Mbappé a marqué un triplé en finale de la Coupe du monde 2022.'],
+  'YANNICK NOAH': ['Yannick Noah a remporté Roland-Garros en 1983.'],
+  'RAYMOND POULIDOR': ['Poulidor, l\'« éternel second », n\'a jamais porté le maillot jaune.'],
+  'BERNARD HINAULT': ['Bernard Hinault a remporté cinq fois le Tour de France.'],
+  'JACQUES ANQUETIL': ['Jacques Anquetil a été le premier à remporter cinq fois le Tour de France.'],
+  'ÉDITH PIAF': ['Édith Piaf mesurait environ 1,47 m, d\'où son surnom de « Môme Piaf ».'],
+  'CLAUDE FRANÇOIS': ['Claude François a co-écrit « Comme d\'habitude », devenu « My Way » de Frank Sinatra.'],
+  'STROMAE': ['Stromae, c\'est « maestro » en verlan.'],
+  'LOUIS DE FUNÈS': ['Avant le cinéma, Louis de Funès a été pianiste de bar.'],
+  'COLUCHE': ['Coluche a fondé les Restos du cœur en 1985.'],
+  'ALFRED HITCHCOCK': ['Hitchcock fait une brève apparition dans la plupart de ses films.'],
+  'MICHAEL JACKSON': ['Thriller est l\'album le plus vendu de l\'histoire.'],
+  'JOSEPHINE BAKER': ['Joséphine Baker a été résistante pendant la guerre, et elle est entrée au Panthéon en 2021.'],
+  'SIMONE VEIL': ['Simone Veil est entrée au Panthéon en 2018.'],
+  'NELSON MANDELA': ['Nelson Mandela a passé 27 ans en prison avant de devenir président de l\'Afrique du Sud.'],
+  'AUGUSTE ESCOFFIER': ['Escoffier a inventé la pêche Melba en l\'honneur de la cantatrice Nellie Melba.'],
+  'WILLIAM SHAKESPEARE': ['Shakespeare a inventé ou popularisé des centaines de mots anglais.'],
+  'AGATHA CHRISTIE': ['Agatha Christie est la romancière la plus vendue de tous les temps.'],
+  'AMELIA EARHART': ['En 1932, Amelia Earhart a été la première femme à traverser l\'Atlantique seule en avion.'],
+  'GRACE KELLY': ['L\'actrice Grace Kelly est devenue princesse de Monaco en 1956.'],
+  // --- Cuisine et boissons ---
+  'TARTE TATIN': ['Selon la légende, la tarte Tatin est née d\'une maladresse des sœurs Tatin, qui l\'auraient enfournée à l\'envers.'],
+  'CROQUE-MONSIEUR': ['Le croque-monsieur est apparu dans les cafés parisiens vers 1910.'],
+  'CROISSANT AU BEURRE': ['Le croissant serait d\'origine autrichienne, inspiré du kipferl viennois.'],
+  'HACHIS PARMENTIER': ['Il doit son nom à Antoine Parmentier, qui a popularisé la pomme de terre en France.'],
+  'MADELEINES DE COMMERCY': ['Grâce à Marcel Proust, la madeleine est devenue le symbole des souvenirs d\'enfance.'],
+  'PARIS-BREST': ['Le Paris-Brest a la forme d\'une roue de vélo, en hommage à la course cycliste Paris-Brest-Paris.'],
+  'POIRE BELLE-HÉLÈNE': ['La poire Belle-Hélène doit son nom à l\'opérette d\'Offenbach, La Belle Hélène.'],
+  'PÊCHE MELBA': ['La pêche Melba a été créée par Auguste Escoffier pour la cantatrice australienne Nellie Melba.'],
+  'TOURNEDOS ROSSINI': ['Le tournedos Rossini doit son nom au compositeur Gioachino Rossini, grand gourmand.'],
+  'CARPACCIO': ['Le carpaccio doit son nom au peintre vénitien Vittore Carpaccio, célèbre pour ses rouges.'],
+  'QUICHE LORRAINE': ['La quiche lorraine traditionnelle ne contient pas de fromage !'],
+  'BOUILLABAISSE': ['Le nom viendrait du provençal : quand ça bout, on baisse le feu !'],
+  'TARTIFLETTE': ['La tartiflette a été inventée dans les années 1980 pour faire vendre plus de reblochon.'],
+  'BAGUETTE DE TRADITION': ['Le savoir-faire de la baguette est inscrit au patrimoine immatériel de l\'UNESCO depuis 2022.'],
+  'CAMEMBERT DE NORMANDIE': ['La boîte en bois du camembert a été inventée vers 1890 pour qu\'il voyage sans s\'abîmer.'],
+  'ROQUEFORT': ['Le roquefort a été le premier fromage à obtenir une appellation d\'origine, en 1925.'],
+  'BÊTISES DE CAMBRAI': ['Selon la légende, les bêtises de Cambrai sont nées de l\'erreur d\'un apprenti confiseur.'],
+  'BÛCHE DE NOËL': ['La bûche de Noël rappelle la vraie bûche qu\'on faisait brûler dans la cheminée pendant la veillée.'],
+  'BARBE À PAPA': ['La machine à barbe à papa a été co-inventée par… un dentiste !'],
+  'KOUIGN-AMANN': ['Kouign-amann signifie « gâteau au beurre » en breton. Tout est dit.'],
+  'MOUTARDE DE DIJON': ['La plupart des graines de la moutarde de Dijon viennent… du Canada.'],
+  'SAUCE BÉARNAISE': ['La béarnaise n\'est pas née dans le Béarn, mais près de Paris, à Saint-Germain-en-Laye.'],
+  'MAYONNAISE': ['Selon la version la plus répandue, la mayonnaise doit son nom à la prise de Port-Mahon, à Minorque, en 1756.'],
+  'SAUCE BÉCHAMEL': ['La béchamel doit son nom à Louis de Béchameil, maître d\'hôtel de Louis XIV.'],
+  'TIRAMISU': ['Tiramisu signifie « remonte-moi » en italien.'],
+  'PAELLA': ['Le mot paella désigne d\'abord la poêle dans laquelle on la cuisine.'],
+  'SPAGHETTIS CARBONARA': ['La vraie carbonara italienne ne contient pas de crème !'],
+  'HAMBURGER': ['Le hamburger tient son nom de la ville allemande de Hambourg.'],
+  'JAMBON-BEURRE': ['Il se vend plus d\'un milliard de jambon-beurre chaque année en France.'],
+  'GUIMAUVE': ['La guimauve était autrefois fabriquée avec la racine d\'une plante… appelée guimauve.'],
+  'CAFÉ LIÉGEOIS': ['Le café liégeois s\'appelait café viennois : il a été rebaptisé en hommage à la résistance de Liège en 1914.'],
+  'CAPPUCCINO': ['Le cappuccino doit son nom à la couleur de la robe des moines capucins.'],
+  'COUPE DE CHAMPAGNE': ['Dans une bouteille de champagne, la pression est environ trois fois celle d\'un pneu de voiture.'],
+  'KIR ROYAL': ['Le kir doit son nom au chanoine Félix Kir, ancien maire de Dijon.'],
+  'ORANGINA': ['Orangina a été présentée pour la première fois à la Foire de Marseille en 1936.'],
+  'GROG': ['Le grog doit son nom à l\'amiral anglais Vernon, surnommé « Old Grog ».'],
+  // --- Météo ---
+  'ARC-EN-CIEL': ['Vu d\'avion, un arc-en-ciel peut former un cercle complet.'],
+  'ÉCLAIR': ['Un éclair est environ cinq fois plus chaud que la surface du Soleil.'],
+  'COUP DE TONNERRE': ['Comptez les secondes entre l\'éclair et le tonnerre, divisez par trois : vous obtenez la distance de l\'orage en kilomètres.'],
+  'FLOCONS DE NEIGE': ['Les flocons de neige ont presque toujours six branches.'],
+  'MISTRAL': ['Le mistral peut souffler à plus de 100 km/h.'],
+  'CANICULE': ['Canicule vient du latin canicula, la « petite chienne » : le nom de l\'étoile Sirius.'],
+  // --- Sport ---
+  'TOUR DE FRANCE': ['Le premier Tour de France a eu lieu en 1903.'],
+  'MAILLOT JAUNE': ['Le maillot jaune doit sa couleur au journal L\'Auto, organisateur du Tour, imprimé sur papier jaune.'],
+  'LANTERNE ROUGE': ['La lanterne rouge, c\'était le feu accroché au dernier wagon des trains.'],
+  'JEUX OLYMPIQUES': ['Les Jeux olympiques modernes ont été relancés par Pierre de Coubertin, en 1896 à Athènes.'],
+  'FLAMME OLYMPIQUE': ['La flamme olympique est allumée à Olympie avec les rayons du soleil et un miroir parabolique.'],
+  'MÉDAILLE D\'OR': ['Les médailles d\'or olympiques sont surtout… en argent, recouvertes d\'au moins six grammes d\'or.'],
+  'COURIR UN MARATHON': ['Le marathon mesure 42,195 km, une distance fixée aux Jeux de Londres en 1908.'],
+  'MARATHON DE PARIS': ['Le marathon mesure 42,195 km, une distance fixée aux Jeux de Londres en 1908.'],
+  'VINGT-QUATRE HEURES DU MANS': ['Les 24 Heures du Mans existent depuis 1923.'],
+  'VENDÉE GLOBE': ['Le Vendée Globe est un tour du monde à la voile en solitaire, sans escale et sans assistance.'],
+  'ROUTE DU RHUM': ['La Route du Rhum relie Saint-Malo à Pointe-à-Pitre, en Guadeloupe.'],
+  'RALLYE DAKAR': ['Malgré son nom, le Dakar se court en Arabie saoudite depuis 2020.'],
+  'BALLON D\'OR': ['Le Ballon d\'or a été créé en 1956 par le magazine France Football.'],
+  'COUPE DU MONDE DE FOOTBALL': ['La France a remporté la Coupe du monde en 1998 et en 2018.'],
+  'CARTON ROUGE': ['L\'idée des cartons jaune et rouge est venue à un arbitre anglais… devant un feu tricolore.'],
+  'OLA': ['La ola a été popularisée dans le monde entier par la Coupe du monde 1986, au Mexique.'],
+  'PÉTANQUE': ['Pétanque vient du provençal « pès tancats » : les pieds plantés.'],
+  'ÉCHECS': ['Il existe plus de parties d\'échecs possibles que d\'atomes dans l\'univers observable.'],
+  'CURLING': ['Presque toutes les pierres de curling viennent d\'une même petite île écossaise, Ailsa Craig.'],
+  'BADMINTON': ['Sur un smash, un volant de badminton peut dépasser les 400 km/h.'],
+  'BASKET-BALL': ['Les premiers paniers de basket étaient de vrais paniers à pêches.'],
+  'JUDO': ['Judo signifie « la voie de la souplesse ».'],
+  'KARATÉ': ['Karaté signifie « la main vide ».'],
+  'REMONTADA': ['Remontada signifie simplement « remontée » en espagnol.'],
+  'GRAND PRIX DE MONACO': ['Le Grand Prix de Monaco est le plus lent de la saison… et le plus prestigieux.'],
+  // --- Expressions ---
+  'POSER UN LAPIN': ['Au XIXe siècle, « poser un lapin » voulait dire partir sans payer.'],
+  'TOMBER DANS LES POMMES': ['« Tomber dans les pommes » viendrait de « tomber en pâmoison », c\'est-à-dire s\'évanouir.'],
+  'AVOIR UN CHAT DANS LA GORGE': ['Ce chat viendrait d\'un « maton », un grumeau, confondu avec « matou ».'],
+  'DONNER SA LANGUE AU CHAT': ['Autrefois, on disait « jeter sa langue aux chiens » !'],
+  'FILER À L\'ANGLAISE': ['Les Anglais, eux, disent « to take French leave » : filer à la française !'],
+  'ÊTRE RICHE COMME CRÉSUS': ['Crésus était un roi de Lydie, célèbre pour son immense fortune.'],
+  'FAIRE LES QUATRE CENTS COUPS': ['Les « quatre cents coups » viendraient des coups de canon tirés au siège de Montauban, en 1621.'],
+  'PEIGNER LA GIRAFE': ['Selon une anecdote, la girafe offerte à Charles X en 1827 avait un soigneur… dont c\'était le seul travail.'],
+  'C\'EST LA FIN DES HARICOTS': ['Les haricots secs étaient le dernier recours, quand il ne restait plus rien à manger.'],
+  'AVOIR UNE MÉMOIRE D\'ÉLÉPHANT': ['Et c\'est vrai : les éléphants se souviennent de points d\'eau pendant des décennies.'],
+  'DORMIR COMME UN LOIR': ['Le loir hiberne jusqu\'à sept mois par an. Champion toutes catégories.'],
+  'FAIRE UN FROID DE CANARD': ['L\'expression viendrait de la chasse aux canards, pratiquée en plein hiver.'],
+  'BAYER AUX CORNEILLES': ['On écrit « bayer », un vieux verbe qui veut dire « rester bouche bée », et pas « bâiller » !'],
+  'PRENDRE LA POUDRE D\'ESCAMPETTE': ['« Escampette » vient de l\'italien « scappare » : s\'échapper.'],
+  // --- Cinéma, littérature, personnages ---
+  'BIENVENUE CHEZ LES CH\'TIS': ['Avec plus de 20 millions d\'entrées, c\'est l\'un des plus grands succès du cinéma français.'],
+  'GRANDE VADROUILLE': ['Avec plus de 17 millions d\'entrées, La Grande Vadrouille a été le record français pendant plus de quarante ans.'],
+  'FABULEUX DESTIN D\'AMÉLIE POULAIN': ['Le café d\'Amélie, Les Deux Moulins, existe vraiment à Montmartre.'],
+  'DÎNER DE CONS': ['Avant d\'être un film, Le Dîner de cons était une pièce de théâtre.'],
+  'PÈRE NOËL EST UNE ORDURE': ['C\'était d\'abord une pièce de théâtre de la troupe du Splendid.'],
+  'TONTONS FLINGUEURS': ['Les répliques cultes des Tontons flingueurs sont signées Michel Audiard.'],
+  'GRAND BLEU': ['Le Grand Bleu s\'inspire des deux apnéistes Jacques Mayol et Enzo Maiorca.'],
+  'CHORISTES': ['Les Choristes est le remake d\'un film de 1945, La Cage aux rossignols.'],
+  'TITANIC': ['Titanic a été le premier film à dépasser le milliard de dollars de recettes.'],
+  'PETIT PRINCE': ['Le Petit Prince a été traduit dans plus de 500 langues.'],
+  'MISÉRABLES': ['On raconte que Victor Hugo envoya à son éditeur le télégramme « ? »… et reçut « ! » en réponse.'],
+  'VINGT MILLE LIEUES SOUS LES MERS': ['Vingt mille lieues, c\'est la distance parcourue sous les mers, pas la profondeur !'],
+  'TOUR DU MONDE EN QUATRE-VINGTS JOURS': ['Phileas Fogg gagne son pari grâce au décalage horaire : il croyait avoir un jour de retard.'],
+  'MADAME BOVARY': ['En 1857, Flaubert a été jugé pour Madame Bovary… et acquitté.'],
+  'Littérature|NOTRE-DAME DE PARIS': ['Le roman de Victor Hugo a aidé à sauver la cathédrale, alors très abîmée, au XIXe siècle.'],
+  'INTOUCHABLES': ['Intouchables s\'inspire de l\'histoire vraie de Philippe Pozzo di Borgo et de son aide à domicile.'],
+  'THE ARTIST': ['The Artist a remporté l\'Oscar du meilleur film, et Jean Dujardin celui du meilleur acteur.'],
+  'GUERRE DES ÉTOILES': ['Dans la version française de 1977, Han Solo s\'appelait… Yan Solo.'],
+  'RETOUR VERS LE FUTUR': ['La DeLorean doit atteindre 88 miles à l\'heure, environ 142 km/h, pour voyager dans le temps.'],
+  'DENTS DE LA MER': ['Le requin mécanique tombait si souvent en panne que Spielberg l\'a peu montré… et le film n\'en est que plus effrayant.'],
+  'AVATAR': ['Avatar est le plus gros succès de l\'histoire du cinéma au box-office mondial.'],
+  'FLEURS DU MAL': ['En 1857, six poèmes des Fleurs du mal ont été censurés par la justice.'],
+  'CLUB DES CINQ': ['Le Club des Cinq compte… quatre enfants et un chien, Dagobert.'],
+  'ARSÈNE LUPIN': ['Maurice Leblanc a créé le gentleman cambrioleur Arsène Lupin en 1905.'],
+  'COMMISSAIRE MAIGRET': ['Le commissaire Maigret est né sous la plume du Belge Georges Simenon.'],
+  'GASTON LAGAFFE': ['Gaston Lagaffe a été créé par André Franquin en 1957.'],
+  'HAINE': ['La Haine a été tournée en noir et blanc.'],
+  'QUATRE CENTS COUPS': ['Les Quatre Cents Coups est le premier long métrage de François Truffaut.'],
+  'GENDARME DE SAINT-TROPEZ': ['La saga du Gendarme compte six films avec Louis de Funès.'],
+  'REINE DES NEIGES': ['La Reine des neiges s\'inspire d\'un conte d\'Andersen.']
+};
+const FACT_IDX = {};
+for (const [k, v] of Object.entries(FACTS)){
+  const bar = k.indexOf('|'), cat = bar >= 0 ? k.slice(0, bar) : '', txt = bar >= 0 ? k.slice(bar+1) : k;
+  for (const ak of answerKeys(txt)) FACT_IDX[(cat ? cat + '|' : '') + ak] = v;
+}
+function factFor(pz){
+  const ks = answerKeys(pz.text);
+  for (const k of ks) if (FACT_IDX[pz.cat + '|' + k]) return FACT_IDX[pz.cat + '|' + k];
+  for (const k of ks) if (FACT_IDX[k]) return FACT_IDX[k];
+  return null;
+}
+// Après une énigme résolue : une anecdote sur la réponse (souvent), ou une remarque sur le thème (parfois)
+async function sayFact(pz){
+  if (!pz || pz.cat === 'Double sens') return;
+  const f = factFor(pz);
+  if (f && Math.random() < 0.7){ say(`${hl('factIntro')} ${pickLine('fact:' + pz.text, f)}`); await wait(1800); }
+  else if (!f && CAT_QUIPS[pz.cat] && Math.random() < 0.3){ say(pickLine('cat:' + pz.cat, CAT_QUIPS[pz.cat])); await wait(1300); }
+}
+
 /* ---------------------- IA ---------------------- */
 function aiPick(p, freqList, boost=0){
   const avail = freqList.filter(L => !S.used.has(L));
@@ -5261,7 +5865,7 @@ async function aiTurnAction(p, canSpin, canVowel){
 
 /* ---------------------- Déroulement d'un tour (manches classiques) ---------------------- */
 async function chooseConsonant(p, label){
-  if (p.type === 'human'){ say(`${label} <b>${esc(p.name)}</b>, choisissez une consonne.`); return await pickLetter(allowConsonant); }
+  if (p.type === 'human'){ say(hl('pickCons', {lab:label, n:NM(p)}).trim()); return await pickLetter(allowConsonant); }
   say(`${label} <b>${esc(p.name)}</b> choisit une consonne…`, {speak:label}); await aiWait(1000);
   const L = aiPick(p, CONS_FREQ); await showPick(L); return L;
 }
@@ -5274,11 +5878,11 @@ async function consonantRound(p, seg, valuePer, flat=false){
   const L = await chooseConsonant(p, valuePer ? `${fmt(valuePer)}${flat?'':' par lettre'} !` : '');
   say(`<b>${esc(p.name)}</b> propose le « ${L} »…`, {p, line:`Le ${L} !`});
   const n = await revealAndAnnounce(L);
-  if (!n){ Snd.wrong(); say(`Désolé, il n'y a pas de « ${L} ». La main passe.`); await wait(1500); return 0; }
+  if (!n){ Snd.wrong(); say(hl('absent', {L, n:NM(p)})); await wait(1500); return 0; }
   const gain = flat ? valuePer : valuePer*n;
   if (gain){ p.round += gain; Snd.cash(); }
   renderPlayers();
-  say(`Il y a ${nb(n)} « ${L} » !` + (gain ? ` <b>+${fmt(gain)}</b>` : ''));
+  say(foundLine(L, n) + (gain ? ` <b>+${fmt(gain)}</b>` : ''));
   await wait(1300);
   return n;
 }
@@ -5286,17 +5890,17 @@ async function consonantRound(p, seg, valuePer, flat=false){
 async function doSolve(p, pz){
   let guess, ok;
   if (p.type === 'human'){
-    say(`<b>${esc(p.name)}</b>, complétez l'énigme dans le tableau.`);
+    say(hl('humanSolve', {n:NM(p)}));
     const g = await askBoard({title:`${esc(p.name)}, proposez la solution`, body:`Thème : <b>${esc(pz.cat)}</b>.`});
     if (g === null) return 'cancel';
     guess = g.text; ok = g.ok;
   } else {
-    say(`<b>${esc(p.name)}</b> veut résoudre l'énigme !`); await aiWait(1200);
+    say(hl('aiSolve', {n:NM(p)})); await aiWait(1200);
     guess = norm(pz.text); ok = true;
   }
   say(`<b>${esc(p.name)}</b> propose : « ${esc(guess)} »`, {p, line:`Je propose : ${lower(pz.text)}.`}); await wait(1300);
   if (ok) return 'ok';
-  Snd.wrong(); say(`Ce n'est pas la bonne réponse… La main passe.`); await wait(1700);
+  Snd.wrong(); say(hl('wrongSolve', {n:NM(p)})); await wait(1700);
   return 'wrong';
 }
 
@@ -5309,7 +5913,10 @@ async function playTurn(p, i, pz){
     if (!canSpin) note = ' <i>(Il n\'y a plus de consonnes !)</i>';
     let act;
     if (p.type === 'human'){
-      say(`À vous, <b>${esc(p.name)}</b> ! ${canSpin?'Tournez la roue, ':''}${canVowel?'achetez une voyelle, ':''}ou proposez la solution.${note}`);
+      const opts = `${canSpin?'Tournez la roue, ':''}${canVowel?'achetez une voyelle, ':''}ou proposez la solution.`;
+      const head = p.round >= 3000 && Math.random() < 0.4 ? hl('yourTurnRich', {n:NM(p), g:`<b>${fmt(p.round)}</b>`}) : hl('yourTurn', {n:NM(p)});
+      // Les options sont lues la première fois, ensuite seulement affichées (en italique)
+      say(`${head} ` + (S.toldOpts ? `<i>${opts}</i>` : opts) + note); S.toldOpts = true;
       act = await waitAction({canSpin, canVowel, canSolve:true});
     } else act = await aiTurnAction(p, canSpin, canVowel);
 
@@ -5320,13 +5927,13 @@ async function playTurn(p, i, pz){
     }
     if (act.type === 'vowel'){
       let L;
-      if (p.type === 'human'){ say(`Quelle voyelle voulez-vous acheter (${fmt(VOWEL_COST)}) ? <i>Échap pour annuler.</i>`); L = await pickLetter(allowVowel, true); if (L === null) continue; }
+      if (p.type === 'human'){ say(`${hl('buyVowel', {n:NM(p)})} <i>(${fmt(VOWEL_COST)}) Échap pour annuler.</i>`); L = await pickLetter(allowVowel, true); if (L === null) continue; }
       else { say(`<b>${esc(p.name)}</b> achète une voyelle…`, {silent:true}); await aiWait(900); L = aiPick(p, VOW_FREQ, 0.1); await showPick(L); }
       p.round -= VOWEL_COST; renderPlayers();
       say(`<b>${esc(p.name)}</b> achète le « ${L} »…`, {p, line:`J'achète un ${L}.`});
       const n = await revealAndAnnounce(L);
-      if (!n){ Snd.wrong(); say(`Pas de « ${L} »… La main passe.`); await wait(1500); return 'next'; }
-      say(`Il y a ${nb(n)} « ${L} » !`); await wait(1100); continue;
+      if (!n){ Snd.wrong(); say(hl('absentVowel', {L})); await wait(1500); return 'next'; }
+      say(foundLine(L, n)); await wait(1100); continue;
     }
     // ---- Tourner la roue ----
     say(`<b>${esc(p.name)}</b> tourne la roue…`, {silent:true});
@@ -5349,14 +5956,16 @@ async function handleSegment(p, i, seg, pz){
     case 'bankrupt': {
       flash('BANQUEROUTE', '#ff3d3d'); Snd.bankrupt();
       const lost = p.round; p.round = 0; p.prizes = []; p.jackpotToken = false; renderPlayers();
-      say(`Banqueroute ! <b>${esc(p.name)}</b> perd ${lost ? 'sa cagnotte de ' + fmt(lost) : 'sa cagnotte'}. La main passe.`); await wait(2200); return 'next';
+      p.br = (p.br || 0) + 1;
+      const bc = {n:NM(p), g:`<b>${fmt(lost)}</b>`, ord: ORDW[p.br] || p.br + 'e'};
+      say(p.br >= 2 && Math.random() < 0.6 ? hl('bankruptAgain', bc) : !lost ? hl('bankruptEmpty', bc) : lost >= 5000 ? hl('bankruptBig', bc) : hl('bankrupt', bc)); await wait(2200); return 'next';
     }
     case 'pass': {
-      flash('PASSE', '#fff'); Snd.pass(); say(`Passe ! La main passe au joueur suivant.`); await wait(1800); return 'next';
+      flash('PASSE', '#fff'); Snd.pass(); say(hl('pass', {n:NM(p)})); await wait(1800); return 'next';
     }
     case 'caverne': {
       flash('CAVERNE', '#ffd65a'); Snd.jackpot(); p.round += seg.value; renderPlayers();
-      say(`Caverne ! <b>${esc(p.name)}</b> empoche <b>${fmt(seg.value)}</b> et rejoue !`); await wait(2000); return 'again';
+      say(hl('caverne', {n:NM(p), g:`<b>${fmt(seg.value)}</b>`})); await wait(2000); return 'again';
     }
     case 'flat': {
       flash('10 000 €', '#e8ecf5');
@@ -5409,7 +6018,7 @@ async function handleSegment(p, i, seg, pz){
       // la case est retirée de la roue : on ne peut la gagner qu'une fois
       const si = Wheel.segs.indexOf(seg);
       if (si >= 0){ Wheel.segs[si] = {type:'money', value:seg.replaceBy, label:String(seg.replaceBy), color:PALETTE[si % PALETTE.length], text:'#111111'}; Wheel.renderFace(); Wheel.draw(); setLegend(Wheel.segs); }
-      say(`<b>${esc(p.name)}</b> remporte ${seg.type === 'voyage' ? 'un voyage' : 'une voiture'} d'une valeur de <b>${fmt(seg.prizeValue)}</b> ! Il rejoint sa cagnotte — impossible à voler, mais perdu en cas de banqueroute, et gagné seulement si la manche est remportée.`); await wait(2600);
+      say(`<b>${esc(p.name)}</b> remporte ${seg.type === 'voyage' ? 'un voyage' : 'une voiture'} d'une valeur de <b>${fmt(seg.prizeValue)}</b> !` + (S.toldPrize ? ' <i>(Ajouté à la cagnotte.)</i>' : ' Ce lot rejoint sa cagnotte : impossible à voler, mais perdu en cas de banqueroute, et gagné seulement si la manche est remportée.')); S.toldPrize = true; await wait(2600);
       return 'again';
     }
   }
@@ -5662,7 +6271,7 @@ async function quickRound(value, eligible, title='ÉNIGME RAPIDE'){
   await splash(title, value ? `${fmt(value)} à gagner — les lettres apparaissent une à une, buzzez dès que vous avez trouvé !` : 'Départage pour la finale !');
   const humans = eligible.filter(i => S.players[i].type === 'human');
   const keysTxt = humans.map(i => `<b>${esc(S.players[i].name)}</b> = ${buzzKeyName(i)}`).join(', ');
-  say(`Énigme rapide — thème <b>${esc(pz.cat)}</b>. ` + (humans.length === 1 ? `<i><b>${esc(S.players[humans[0]].name)}</b> : buzzez avec <b>Espace</b> ou le bouton BUZZ.</i>`
+  say(hl('quickIntro', {cat:`<b>${esc(pz.cat)}</b>`}) + ' ' + (humans.length === 1 ? `<i><b>${esc(S.players[humans[0]].name)}</b> : buzzez avec <b>Espace</b> ou le bouton BUZZ.</i>`
     : humans.length > 1 ? `<i>Buzz : ${keysTxt}. Ou buzzer commun (${humanSeats().length === 2 ? 'Espace / ' : ''}bouton BUZZ) puis choix du joueur.</i>`
     : 'Les joueurs IA sont aux buzzers !'));
   $('#btnBuzz').textContent = humanSeats().length === 3 ? 'BUZZ !' : 'BUZZ ! [Espace]';
@@ -5694,7 +6303,7 @@ async function quickRound(value, eligible, title='ÉNIGME RAPIDE'){
   const showBuzz = () => buzzBtn.classList.toggle('hidden', !(S.buzz && S.buzz.who === -1 && S.buzz.free().length));
   renderPlayers(); showBuzz();
   await wait(1500);
-  let k = 0, grace = 0, winner = -1;
+  let k = 0, grace = 0, winner = -1, early = false;
   while (true){
     for (let t=0; t<12 && S.buzz.who === -1; t++) await wait(100); // une lettre toutes les 1,2 s (≈1,5 s à l'émission)
     while (S.buzz.who === -1 && S.buzz.pending.length) await new Promise(r => setTimeout(r, 15)); // arbitrage de latence en cours
@@ -5717,17 +6326,17 @@ async function quickRound(value, eligible, title='ÉNIGME RAPIDE'){
       const j = S.buzz.who, p = S.players[j]; S.buzz.answering = true; buzzBtn.classList.add('hidden'); Snd.buzz(); renderPlayers();
       let ok;
       if (p.type === 'human'){
-        say(`<b>${esc(p.name)}</b> a buzzé ! Complétez l'énigme dans le tableau.`);
+        say(`${hl('buzzed', {n:NM(p)})} <i>Complétez l'énigme dans le tableau.</i>`);
         const g = await askBoard({title:`${esc(p.name)} a buzzé ! (${answerSecs()} s)`, body:`Thème : <b>${esc(pz.cat)}</b>.`, seconds:answerSecs(), cancellable:false});
         say(`<b>${esc(p.name)}</b> propose : « ${esc(g ? g.text : '…')} »`); await wait(1000);
         ok = !!(g && g.ok);
       } else {
-        say(`<b>${esc(p.name)}</b> a buzzé !`); await aiWait(1100);
+        say(hl('buzzed', {n:NM(p)})); await aiWait(1100);
         ok = Math.random() >= AI[p.diff].miss;
         say(`<b>${esc(p.name)}</b> propose : « ${ok ? esc(norm(pz.text)) : '…'} »`, {p, line: ok ? `${lower(pz.text)} !` : `Euh… je ne sais plus !`}); await wait(1000);
       }
-      if (ok){ winner = j; break; }
-      Snd.wrong(); say(`Mauvaise réponse ! <b>${esc(p.name)}</b> ne peut plus buzzer.`);
+      if (ok){ winner = j; early = Board.ratio() < 0.5; break; }
+      Snd.wrong(); say(hl('buzzWrong', {n:NM(p)}) + ` <i>${esc(p.name)} ne peut plus buzzer.</i>`);
       S.buzz.locked.add(j); S.buzz.who = -1; S.buzz.answering = false; renderPlayers(); showBuzz(); await wait(1500);
       if (eligible.every(e => S.buzz.locked.has(e))) break;
       continue;
@@ -5737,12 +6346,13 @@ async function quickRound(value, eligible, title='ÉNIGME RAPIDE'){
   }
   if (S.buzz.timer) clearTimeout(S.buzz.timer);
   S.buzz = null; buzzBtn.classList.add('hidden'); Board.revealAll(); renderPlayers();
-  if (winner < 0){ Snd.pass(); say(`Personne n'a trouvé ! La réponse était « ${esc(norm(pz.text))} ».`); await wait(2600); return -1; }
+  if (winner < 0){ Snd.pass(); say(hl('nobody', {a:esc(norm(pz.text))})); await wait(2600); await sayFact(pz); return -1; }
   const w = S.players[winner];
   if (value){ w.bank += value; }
   Snd.fanfare(); renderPlayers();
-  say(`Bravo <b>${esc(w.name)}</b> !` + (value ? ` <b>+${fmt(value)}</b> et vous prenez la main pour la manche.` : ''));
+  say(hl('bravo', {n:NM(w)}) + (early ? ' ' + hl('early') : '') + (value ? ` <b>+${fmt(value)}</b> et vous prenez la main pour la manche.` : ''));
   await wait(2600);
+  await sayFact(pz);
   return winner;
 }
 
@@ -5771,9 +6381,10 @@ async function mainRound(step, starter){
   let gain = w.round; const parts = [`cagnotte ${fmt(w.round)}`];
   w.prizes.forEach(z => { gain += z.value; parts.push(`${z.name.toLowerCase()} ${fmt(z.value)}`); });
   if (w.jackpotToken){ gain += S.jackpot; parts.push(`JACKPOT ${fmt(S.jackpot)}`); }
-  say(`Bravo <b>${esc(w.name)}</b>, c'est la bonne réponse ! Gains de la manche : <b>${fmt(gain)}</b> (${parts.join(' + ')}).`);
+  say(`${hl('roundWin', {n:NM(w)})} Gains de la manche : <b>${fmt(gain)}</b> (${parts.join(' + ')}).`);
   if (w.jackpotToken){ flash('JACKPOT !', '#e6a8ff'); Snd.jackpot(); }
   await wait(3200);
+  if (!step.double) await sayFact(pz);
   w.bank += gain;
   if (w.jackpotToken){ S.jackpot = 5000; updateJackpot(); }
   S.players.forEach(p => { p.round = 0; p.prizes = []; p.jackpotToken = false; });
@@ -5828,10 +6439,10 @@ async function expressRound(step, starter){
     }
     S.used.add(L); refreshKeyboard();
     const n = await Board.reveal(L, true);
-    if (!n){ Snd.wrong(); say(`Pas de « ${L} » ! Au suivant.`); await wait(1300); cur = (cur+1) % S.players.length; continue; }
+    if (!n){ Snd.wrong(); say(hl('exprAbsent', {L})); await wait(1300); cur = (cur+1) % S.players.length; continue; }
     if (!isVowel(L)){ p.round += val*n; Snd.cash(); }
     renderPlayers();
-    say(`Il y a ${nb(n)} « ${L} » !` + (!isVowel(L) ? ` <b>+${fmt(val*n)}</b>` : '') + ` <b>${esc(p.name)}</b>, la solution ?`);
+    say(foundLine(L, n) + (!isVowel(L) ? ` <b>+${fmt(val*n)}</b>` : '') + ' ' + hl('exprLetter', {n:NM(p)}));
     if (Board.allShown()){ await wait(1200); winner = cur; break; }
     await wait(700);
     // Tentative de résolution chronométrée
@@ -5839,18 +6450,19 @@ async function expressRound(step, starter){
     if (p.type === 'human'){
       const g = await askBoard({title:`${esc(p.name)}, la solution ? (${answerSecs()} s)`, body:`Thème : <b>${esc(pz.cat)}</b>. Échap ou « Annuler » pour passer votre tour.`, seconds:answerSecs(), cancellable:true, okLabel:'Résoudre'});
       if (g !== null){ say(`<b>${esc(p.name)}</b> propose : « ${esc(g.text)} »`); await wait(1100); ok = g.ok; if (!ok){ Snd.wrong(); say('Mauvaise réponse ! Au suivant.'); await wait(1300); } }
-      else { say(`<b>${esc(p.name)}</b> passe.`); await wait(900); }
+      else { say(hl('exprPass', {n:NM(p)})); await wait(900); }
     } else {
       await aiWait(1300);
       if (aiWantsSolve(p, 0.1)){ say(`<b>${esc(p.name)}</b> propose : « ${esc(norm(pz.text))} »`, {p, line:`${lower(pz.text)} !`}); await wait(1100); ok = true; }
-      else { say(`<b>${esc(p.name)}</b> passe.`); await wait(900); }
+      else { say(hl('exprPass', {n:NM(p)})); await wait(900); }
     }
     if (ok){ winner = cur; break; }
     cur = (cur+1) % S.players.length;
   }
   const w = S.players[winner];
   Board.revealAll(); Snd.fanfare();
-  say(`Bravo <b>${esc(w.name)}</b> ! Vous empochez <b>${fmt(w.round)}</b> dans cette manche express.`); await wait(3000);
+  say(`${hl('bravo', {n:NM(w)})} Vous empochez <b>${fmt(w.round)}</b> dans cette manche express.`); await wait(3000);
+  await sayFact(pz);
   w.bank += w.round; S.players.forEach(p => p.round = 0); renderPlayers();
   return winner;
 }
@@ -5928,13 +6540,14 @@ async function finale(){
     if (won) say(`<b>${esc(f.name)}</b> propose : « ${esc(norm(pz.text))} »`, {p:f, line:`${lower(pz.text)} !`}); await wait(1200);
   }
   Board.revealAll();
-  if (won){ Snd.fanfare(); say(`BRAVO <b>${esc(f.name)}</b> ! C'était bien « ${esc(norm(pz.text))} ». Ouvrons l'enveloppe…`); }
-  else { Snd.wrong(); say(`Le temps est écoulé… La réponse était « ${esc(norm(pz.text))} ». Voyons ce que contenait l'enveloppe…`); }
+  if (won){ Snd.fanfare(); say(hl('finalWon', {n:NM(f), a:esc(norm(pz.text))})); }
+  else { Snd.wrong(); say(hl('finalLost', {n:NM(f), a:esc(norm(pz.text))})); }
   await wait(2800);
+  { const fc = factFor(pz); if (fc && Math.random() < 0.7){ say(`Avant d'ouvrir l'enveloppe… ${hl('factIntro')} ${pickLine('fact:' + pz.text, fc)}`); await wait(1800); } }
   Wheel.revealEnv = true; Wheel.renderFace(); Wheel.draw();
   flash(fmt(seg.amount), won ? '#3ee07a' : '#ff8080');
-  if (won){ f.bank += seg.amount; Snd.jackpot(); renderPlayers(); say(`L'enveloppe ${seg.cname} contenait <b>${fmt(seg.amount)}</b> ! Ils sont pour vous, <b>${esc(f.name)}</b> !`); }
-  else say(`L'enveloppe ${seg.cname} contenait <b>${fmt(seg.amount)}</b>… Dommage !`);
+  if (won){ f.bank += seg.amount; Snd.jackpot(); renderPlayers(); say(`L'enveloppe ${seg.cname} contenait <b>${fmt(seg.amount)}</b> ! Ils sont pour vous, <b>${esc(f.name)}</b> !` + (seg.amount >= 100000 ? ' Le gros lot ! Incroyable !' : seg.amount <= 5000 ? " C'est toujours ça de pris !" : seg.amount >= 30000 ? ' Quelle soirée !' : '')); }
+  else say(`L'enveloppe ${seg.cname} contenait <b>${fmt(seg.amount)}</b>…` + (seg.amount >= 100000 ? " Le gros lot… On n'en parlera plus jamais." : seg.amount <= 5000 ? " Petite consolation : ce n'était pas le gros lot !" : ' Dommage !'));
   await wait(3800);
   return {fi, won, amount: seg.amount};
 }
@@ -5954,12 +6567,14 @@ function gamePlan(){
   ];
 }
 async function runGame(){
-  S.gameUsed = {}; S.jackpot = 5000; updateJackpot(); S.finalLetters = null;
-  S.players.forEach(p => { p.bank = 0; p.round = 0; p.prizes = []; p.jackpotToken = false; });
+  S.gameUsed = {}; S.jackpot = 5000; updateJackpot(); S.finalLetters = null; S.toldOpts = false; S.toldPrize = false;
+  S.players.forEach(p => { p.bank = 0; p.round = 0; p.prizes = []; p.jackpotToken = false; p.br = 0; });
   Wheel.set(WHEELS[1]); setLegend(WHEELS[1]); Board.load(''); setCategory(''); renderPlayers();
   setRoundLabel('Bienvenue !');
   Snd.crowd('applause', 1.0, 0, 4); Snd.crowd('cheer', 0.7, 0.2);
-  say(`Bienvenue sur le plateau de <b>La Roue de la Fortune</b> ! Ce soir : ${S.players.map(p=>`<b>${esc(p.name)}</b>`).join(', ')}.`);
+  { const h = new Date().getHours(), names = S.players.map(p => NM(p));
+    say(hl('welcome', {hello: h >= 18 || h < 5 ? 'Bonsoir' : 'Bonjour', when: h >= 18 || h < 5 ? 'ce soir' : h < 12 ? 'ce matin' : 'cet après-midi',
+      list: names.slice(0, -1).join(', ') + ' et ' + names[names.length-1]})); }
   await wait(2600);
   const NP = S.players.length, all = S.players.map((p,i) => i);
   const plan = gamePlan(); let starter = Math.floor(Math.random()*NP), qWinner = -1, roundNo = 0;
@@ -5992,6 +6607,7 @@ function showResults(fin){
     return `<div class="pod pl c${i}" style="height:${heights[rank]}px"><div class="rk">${rank+1}${rank?'e':'er'}</div><div class="nm">${esc(p.name)}</div><div class="tt">${fmt(p.bank)}</div><div class="dt">${p.type==='human'?'Humain':AI[p.diff].label}</div></div>`;
   }).join('');
   $('#results').classList.remove('hidden'); Snd.fanfare();
+  Voice.speak(Voice.clean(ties.length > 1 ? `Égalité parfaite ! Quelle partie ! Merci à tous, et à très bientôt sur La Roue de la Fortune !` : hl('results', {n:NM(top), g:fmt(top.bank)})), 0);
 }
 
 /* ---------------------- Écran d'accueil ---------------------- */
