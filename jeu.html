@@ -288,6 +288,11 @@ button:disabled{cursor:default}
     <div class="logo"><div class="rays"></div><h1>LA ROUE<br>DE LA FORTUNE</h1></div>
     <div class="seats" id="seats"></div>
     <div class="opts">
+      <div>Nombre de joueurs
+        <select id="optPlayers">
+          <option value="3">3 joueurs</option>
+          <option value="2">2 joueurs</option>
+        </select></div>
       <div>Format de partie
         <select id="optFormat">
           <option value="long">Complète : 4 manches + finale</option>
@@ -4433,7 +4438,7 @@ function answerMatches(guess, answers){
 
 /* ---------------------- État global ---------------------- */
 const S = {
-  settings: Object.assign({music:true, sfx:true, crowd:true, voice:true, aiSpeed:'normal', format:'long', finalTime:'15', answerTime:'30'}, JSON.parse(localStorage.getItem('rdlf_settings')||'{}')),
+  settings: Object.assign({music:true, sfx:true, crowd:true, voice:true, aiSpeed:'normal', format:'long', finalTime:'15', answerTime:'30', nbPlayers:'3'}, JSON.parse(localStorage.getItem('rdlf_settings')||'{}')),
   players: [], cur:-1, used:new Set(), jackpot:5000, paused:false,
   action:null, letterPick:null, choice:null, buzz:null, modalText:false, rulesOpen:false, fast:false
 };
@@ -5589,7 +5594,7 @@ const Remote = {
   },
   seatList(){
     if (S.started) return humanSeats().map(i => ({i, name: S.players[i].name}));
-    return [0,1,2].filter(i => $('#sType'+i) && $('#sType'+i).value === 'human').map(i => ({i, name: ($('#sName'+i).value || '').trim() || `Joueur ${i+1}`}));
+    return [0,1,2].slice(0, nbPlayers()).filter(i => $('#sType'+i) && $('#sType'+i).value === 'human').map(i => ({i, name: ($('#sName'+i).value || '').trim() || `Joueur ${i+1}`}));
   },
   state(){
     const b = S.buzz;
@@ -5758,7 +5763,7 @@ async function mainRound(step, starter){
     const p = S.players[cur]; S.cur = cur; renderPlayers();
     const r = await playTurn(p, cur, pz);
     if (r === 'win') break;
-    p.jackpotToken = false; cur = (cur+1) % 3; setActions(null);
+    p.jackpotToken = false; cur = (cur+1) % S.players.length; setActions(null);
   }
   // ---- Décompte ----
   const w = S.players[cur];
@@ -5823,7 +5828,7 @@ async function expressRound(step, starter){
     }
     S.used.add(L); refreshKeyboard();
     const n = await Board.reveal(L, true);
-    if (!n){ Snd.wrong(); say(`Pas de « ${L} » ! Au suivant.`); await wait(1300); cur = (cur+1)%3; continue; }
+    if (!n){ Snd.wrong(); say(`Pas de « ${L} » ! Au suivant.`); await wait(1300); cur = (cur+1) % S.players.length; continue; }
     if (!isVowel(L)){ p.round += val*n; Snd.cash(); }
     renderPlayers();
     say(`Il y a ${nb(n)} « ${L} » !` + (!isVowel(L) ? ` <b>+${fmt(val*n)}</b>` : '') + ` <b>${esc(p.name)}</b>, la solution ?`);
@@ -5841,7 +5846,7 @@ async function expressRound(step, starter){
       else { say(`<b>${esc(p.name)}</b> passe.`); await wait(900); }
     }
     if (ok){ winner = cur; break; }
-    cur = (cur+1)%3;
+    cur = (cur+1) % S.players.length;
   }
   const w = S.players[winner];
   Board.revealAll(); Snd.fanfare();
@@ -5956,13 +5961,14 @@ async function runGame(){
   Snd.crowd('applause', 1.0, 0, 4); Snd.crowd('cheer', 0.7, 0.2);
   say(`Bienvenue sur le plateau de <b>La Roue de la Fortune</b> ! Ce soir : ${S.players.map(p=>`<b>${esc(p.name)}</b>`).join(', ')}.`);
   await wait(2600);
-  const plan = gamePlan(); let starter = Math.floor(Math.random()*3), qWinner = -1, roundNo = 0;
+  const NP = S.players.length, all = S.players.map((p,i) => i);
+  const plan = gamePlan(); let starter = Math.floor(Math.random()*NP), qWinner = -1, roundNo = 0;
   for (const step of plan){
     if (step.kind === 'rapide'){
       roundNo++; setRoundLabel(`Énigme rapide ${roundNo}`);
       Wheel.set(WHEELS[plan[plan.indexOf(step)+1].wheel || 'express']);
-      qWinner = await quickRound(step.value, [0,1,2]);
-      starter = qWinner >= 0 ? qWinner : (starter+1) % 3;
+      qWinner = await quickRound(step.value, all);
+      starter = qWinner >= 0 ? qWinner : (starter+1) % NP;
     } else if (step.kind === 'manche'){
       await mainRound(step, starter);
     } else {
@@ -5981,7 +5987,7 @@ function showResults(fin){
   $('#resWinner').innerHTML = (ties.length > 1 ? `Égalité parfaite entre ${ties.map(i=>`<b>${esc(S.players[i].name)}</b>`).join(' et ')} !` : `<b>${esc(top.name)}</b> remporte la partie avec <b>${fmt(top.bank)}</b> !`) +
     `<br><span style="font-size:20px">Finale : ${esc(S.players[fin.fi].name)} ${fin.won ? `a gagné l'enveloppe de ${fmt(fin.amount)}` : `n'a pas trouvé (l'enveloppe contenait ${fmt(fin.amount)})`}.</span>`;
   const heights = [300, 240, 190];
-  $('#resList').innerHTML = [order[1], order[0], order[2]].map(i => {
+  $('#resList').innerHTML = [order[1], order[0], order[2]].filter(i => i !== undefined).map(i => {
     const rank = order.indexOf(i), p = S.players[i];
     return `<div class="pod pl c${i}" style="height:${heights[rank]}px"><div class="rk">${rank+1}${rank?'e':'er'}</div><div class="nm">${esc(p.name)}</div><div class="tt">${fmt(p.bank)}</div><div class="dt">${p.type==='human'?'Humain':AI[p.diff].label}</div></div>`;
   }).join('');
@@ -5999,17 +6005,23 @@ function buildSetup(){
       <option value="human">Humain</option><option value="facile">IA — facile</option><option value="moyen">IA — moyenne</option><option value="difficile">IA — difficile</option>
     </select><div class="bz">Buzzer : touche ${i+1} — et selon le nombre d'humains : Ctrl gauche / Espace / 0 du pavé</div></div>`).join('');
   def.forEach((s,i) => { $('#sType'+i).value = s.type; });
+  $('#optPlayers').value = S.settings.nbPlayers === '2' ? '2' : '3'; applyPlayerCount();
+  $('#optPlayers').onchange = () => { applyPlayerCount(); Remote.push(); Remote.showInfo(); };
   $('#optFormat').value = S.settings.format; $('#optFinal').value = S.settings.finalTime; $('#optAnswer').value = S.settings.answerTime; $('#optSpeed').value = S.settings.aiSpeed;
 }
+// 2 ou 3 joueurs : la 3e place est masquée (ses réglages sont gardés pour la prochaine partie à 3)
+function nbPlayers(){ const el = $('#optPlayers'); return el && el.value === '2' ? 2 : 3; }
+function applyPlayerCount(){ const third = $('#seats').children[2]; if (third) third.style.display = nbPlayers() === 2 ? 'none' : ''; }
 function readSetup(){
+  const n = nbPlayers();
   const seats = [0,1,2].map(i => {
     const type = $('#sType'+i).value; let name = $('#sName'+i).value.trim();
     if (!name) name = type === 'human' ? `Joueur ${i+1}` : AI_NAMES[i];
     return {name, type};
   });
   localStorage.setItem('rdlf_seats', JSON.stringify(seats));
-  S.settings.format = $('#optFormat').value; S.settings.finalTime = $('#optFinal').value; S.settings.answerTime = $('#optAnswer').value; S.settings.aiSpeed = $('#optSpeed').value; saveSettings();
-  S.players = seats.map(s => ({name:s.name, type: s.type === 'human' ? 'human' : 'ai', diff: s.type === 'human' ? 'moyen' : s.type, bank:0, round:0, prizes:[], jackpotToken:false}));
+  S.settings.format = $('#optFormat').value; S.settings.finalTime = $('#optFinal').value; S.settings.answerTime = $('#optAnswer').value; S.settings.aiSpeed = $('#optSpeed').value; S.settings.nbPlayers = String(n); saveSettings();
+  S.players = seats.slice(0, n).map(s => ({name:s.name, type: s.type === 'human' ? 'human' : 'ai', diff: s.type === 'human' ? 'moyen' : s.type, bank:0, round:0, prizes:[], jackpotToken:false}));
 }
 function startGame(){
   Snd.init(); applyToggles(); S.started = true;
@@ -6025,7 +6037,7 @@ function applyToggles(){
 }
 
 const RULES_HTML = `<div class="rules">
-<h3>But du jeu</h3><p>Trois candidats (humains ou IA) tentent de découvrir des énigmes cachées pour amasser le plus d'argent. Le plus riche à la fin des manches joue la grande finale.</p>
+<h3>But du jeu</h3><p>Deux ou trois candidats (humains ou IA, au choix dans le menu de départ) tentent de découvrir des énigmes cachées pour amasser le plus d'argent. Le plus riche à la fin des manches joue la grande finale.</p>
 <h3>Déroulement</h3><ul>
 <li><b>Énigme rapide</b> (avant chaque manche) : les lettres apparaissent une à une. Buzzers : 1 humain = <kbd>Espace</kbd> ; 2 humains = <kbd>Ctrl gauche</kbd> et <kbd>0</kbd> du pavé numérique (ou <kbd>Espace</kbd> / bouton BUZZ puis choix du joueur) ; 3 humains = <kbd>Ctrl gauche</kbd>, <kbd>Espace</kbd> et <kbd>0</kbd> du pavé (ou bouton BUZZ puis choix). Les touches <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> marchent aussi. <b>📱 Téléphones</b> : lancez « Buzzers téléphone.bat », scannez le QR code du menu de départ avec chaque téléphone et choisissez votre joueur ; la latence est compensée (c'est l'appui le plus ancien qui gagne, pas le premier message arrivé). Après un buzz, la réponse se tape sur le téléphone (« Taper la réponse », puis VALIDER) ou sur le PC ; « Passer son tour » abandonne la réponse. Quand c'est votre tour de tourner la roue, le bouton du téléphone devient SPIN : maintenez pour doser la force, relâchez pour lancer. On complète ensuite l'énigme dans le tableau. Mauvaise réponse = plus le droit de buzzer. Le gagnant empoche la prime et commence la manche.</li>
 <li><b>Manches</b> : tournez la roue et proposez une consonne (gain = case × nombre de lettres), achetez une voyelle (250 €) ou proposez la solution. Une lettre absente ou une mauvaise réponse fait passer la main. Seul le joueur qui résout l'énigme garde la cagnotte de la manche.</li>
