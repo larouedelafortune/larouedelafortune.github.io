@@ -5053,7 +5053,7 @@ function askBoard({title, body='', seconds=0, cancellable=true, onSubmit=null, o
     openModal(title, body + `<div class="bhint">Tapez les lettres manquantes directement dans le tableau (les lettres déjà visibles sont conservées).
       <b>←</b> <b>→</b> ou clic sur une case pour vous déplacer, <b>Retour arrière</b> pour effacer, <b>Entrée</b> pour valider.</div>`);
     $('#modalInput').classList.add('hidden'); $('#modalTimer').classList.toggle('hidden', !seconds); $('#modalTimerBar').style.width = '100%';
-    const paint = () => slots.forEach((c,i) => { c.el.className = 'cell slot' + (i === cur ? ' cur' : ''); c.el.textContent = vals[i]; });
+    const paint = () => { slots.forEach((c,i) => { c.el.className = 'cell slot' + (i === cur ? ' cur' : ''); c.el.textContent = vals[i]; }); Remote.push(); };
     const result = () => {
       const errors = slots.filter((c,i) => vals[i] !== c.ch).length;
       const lc = Board.letterCells(); let j = 0;
@@ -5076,6 +5076,14 @@ function askBoard({title, body='', seconds=0, cancellable=true, onSubmit=null, o
     const back = () => { if (vals[cur]) vals[cur] = ''; else if (cur > 0){ cur--; vals[cur] = ''; } paint(); };
     S.boardInput = {
       cancel(){ if (!cancellable) return false; finish(null); return true; },
+      goto(i){ if (i >= 0 && i < slots.length){ cur = i; paint(); } },
+      pass(){ finish(null); },   // « passer son tour » depuis le téléphone = pas de réponse
+      // vue du tableau pour le téléphone du joueur qui répond : lettres visibles, cases à remplir {i, v}
+      view(){
+        const lc = Board.letterCells(); let j = 0;
+        const cells = [...norm(Board.text)].map(ch => { if (!isLetter(ch)) return ch; const c = lc[j++]; return c && idx.has(c) ? {i: idx.get(c), v: vals[idx.get(c)]} : ch; });
+        return {cells, cur};
+      },
       key(k){
         if (k === 'Enter') submit();
         else if (k === 'Backspace') back();
@@ -5543,6 +5551,14 @@ const Remote = {
         S.buzz.press(m.seat, t, 'phone');
       }
     }
+    else if (m.type === 'key'){
+      // réponse tapée sur le téléphone : seulement celui qui a buzzé, pendant qu'il répond
+      const b = S.buzz;
+      if (!b || !b.answering || b.who !== m.seat || !S.boardInput || S.paused) return;
+      if (m.k === 'goto') S.boardInput.goto(+m.i);
+      else if (m.k === 'pass'){ toast(`${S.players[m.seat].name} passe son tour.`); S.boardInput.pass(); }
+      else if (m.k === 'Enter' || m.k === 'Backspace' || /^[A-Z]$/.test(m.k)) S.boardInput.key(m.k);
+    }
   },
   seatList(){
     if (S.started) return humanSeats().map(i => ({i, name: S.players[i].name}));
@@ -5552,7 +5568,8 @@ const Remote = {
     const b = S.buzz;
     return {type:'state', seats: this.seatList(),
       quick: !!b, open: b ? b.free() : [], who: b ? b.who : -1, answering: !!(b && b.answering),
-      locked: b ? [...b.locked] : [], cat: b ? $('#category').textContent : '', phase: S.started ? this.phase : 'Partie en préparation sur le PC'};
+      locked: b ? [...b.locked] : [], cat: b ? $('#category').textContent : '', phase: S.started ? this.phase : 'Partie en préparation sur le PC',
+      typing: (b && b.answering && b.who >= 0 && S.boardInput && S.boardInput.view) ? Object.assign({seat: b.who}, S.boardInput.view()) : null};
   },
   push(force){
     if (!this.ok) return;
@@ -5979,7 +5996,7 @@ function applyToggles(){
 const RULES_HTML = `<div class="rules">
 <h3>But du jeu</h3><p>Trois candidats (humains ou IA) tentent de découvrir des énigmes cachées pour amasser le plus d'argent. Le plus riche à la fin des manches joue la grande finale.</p>
 <h3>Déroulement</h3><ul>
-<li><b>Énigme rapide</b> (avant chaque manche) : les lettres apparaissent une à une. Buzzers : 1 humain = <kbd>Espace</kbd> ; 2 humains = <kbd>Ctrl gauche</kbd> et <kbd>0</kbd> du pavé numérique (ou <kbd>Espace</kbd> / bouton BUZZ puis choix du joueur) ; 3 humains = <kbd>Ctrl gauche</kbd>, <kbd>Espace</kbd> et <kbd>0</kbd> du pavé (ou bouton BUZZ puis choix). Les touches <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> marchent aussi. <b>📱 Téléphones</b> : lancez « Buzzers téléphone.bat », scannez le QR code du menu de départ avec chaque téléphone (même Wi-Fi) et choisissez votre joueur ; la latence est compensée (c'est l'appui le plus ancien qui gagne, pas le premier message arrivé). La réponse se donne ensuite sur le PC. On complète ensuite l'énigme dans le tableau. Mauvaise réponse = plus le droit de buzzer. Le gagnant empoche la prime et commence la manche.</li>
+<li><b>Énigme rapide</b> (avant chaque manche) : les lettres apparaissent une à une. Buzzers : 1 humain = <kbd>Espace</kbd> ; 2 humains = <kbd>Ctrl gauche</kbd> et <kbd>0</kbd> du pavé numérique (ou <kbd>Espace</kbd> / bouton BUZZ puis choix du joueur) ; 3 humains = <kbd>Ctrl gauche</kbd>, <kbd>Espace</kbd> et <kbd>0</kbd> du pavé (ou bouton BUZZ puis choix). Les touches <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> marchent aussi. <b>📱 Téléphones</b> : lancez « Buzzers téléphone.bat », scannez le QR code du menu de départ avec chaque téléphone et choisissez votre joueur ; la latence est compensée (c'est l'appui le plus ancien qui gagne, pas le premier message arrivé). Après un buzz, la réponse se tape sur le téléphone (« Taper la réponse », puis VALIDER) ou sur le PC ; « Passer son tour » abandonne la réponse. On complète ensuite l'énigme dans le tableau. Mauvaise réponse = plus le droit de buzzer. Le gagnant empoche la prime et commence la manche.</li>
 <li><b>Manches</b> : tournez la roue et proposez une consonne (gain = case × nombre de lettres), achetez une voyelle (250 €) ou proposez la solution. Une lettre absente ou une mauvaise réponse fait passer la main. Seul le joueur qui résout l'énigme garde la cagnotte de la manche.</li>
 <li><b>Manche 2 – Double sens</b> : après l'énigme, trouvez le mot qui se place devant les deux expressions (+500 €).</li>
 <li><b>Manche express</b> : la roue est lancée une fois (valeur + 1 000 €). Chacun propose une lettre à son tour ; après une bonne lettre, 10 secondes pour résoudre.</li>
