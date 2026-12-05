@@ -31,7 +31,7 @@ h2{margin:0 0 10px;color:#ffd400;font-size:24px}
 ul{padding-left:22px;margin:6px 0}
 .dl{display:inline-block;margin-top:8px;padding:10px 22px;border-radius:24px;background:#1e88e5;color:#fff;font-weight:800;text-decoration:none;border:2px solid #fff}
 .donate{text-align:center}
-.pp{display:inline-flex;align-items:center;gap:10px;margin-top:10px;padding:13px 30px;border-radius:30px;background:#ffc439;color:#111;
+.pp{display:inline-flex;align-items:center;gap:10px;margin-top:10px;padding:13px 30px;border-radius:30px;background:#ffdd00;color:#111;
   font-weight:900;font-size:19px;text-decoration:none;box-shadow:0 4px 0 #a07800}
 .pp:hover{filter:brightness(1.05)}
 ol{padding-left:22px;margin:6px 0}
@@ -75,8 +75,8 @@ footer{text-align:center;font-size:13px;opacity:.6;margin-top:30px}
 
   <section class="donate">
     <h2>Soutenir le jeu ❤</h2>
-    <p>Le jeu est et restera gratuit. Si vous l'aimez, un petit don aide à ajouter des énigmes et des nouveautés.</p>
-    <a class="pp" id="pp" href="#" target="_blank" rel="noopener">Faire un don avec PayPal</a>
+    <p>Le jeu est et restera gratuit. Si vous l'aimez, un café offert aide à ajouter des énigmes et des nouveautés.</p>
+    <a class="pp" href="https://buymeacoffee.com/yo49" target="_blank" rel="noopener">☕ M'offrir un café</a>
   </section>
 
   <footer>
@@ -84,11 +84,5 @@ footer{text-align:center;font-size:13px;opacity:.6;margin-top:30px}
     Les dons sont facultatifs et ne donnent accès à aucun contenu supplémentaire.
   </footer>
 </main>
-<script>
-// Lien de don PayPal : remplacez par le vôtre (paypal.me/… ou paypal.com/donate/?hosted_button_id=…)
-const PAYPAL = 'PAYPAL_LINK';
-const pp = document.getElementById('pp');
-if (PAYPAL.startsWith('http')) pp.href = PAYPAL; else pp.closest('section').style.display = 'none';
-</script>
 </body>
 </html>
