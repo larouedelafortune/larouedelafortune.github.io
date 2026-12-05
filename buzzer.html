@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1a0b3d">
+<meta name="robots" content="noindex">
+<title>Buzzer — La Roue de la Fortune</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:radial-gradient(ellipse at 50% 20%,#3b1d86,#1a0b3d 70%);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  touch-action:manipulation;-webkit-user-select:none;user-select:none;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+header{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;opacity:.9}
+header .t{font-weight:900;letter-spacing:.5px;color:#ffd400}
+#net{font-size:12px;padding:3px 9px;border-radius:12px;background:#0006}
+#net.ok{color:#7dff9a}#net.bad{color:#ff8080}
+#me{margin-top:8px;font-size:22px;font-weight:900;min-height:28px;text-align:center}
+#me button{margin-left:8px;font-size:13px;padding:4px 10px;border-radius:12px;border:2px solid #fff6;background:#0004;color:#fff}
+#status{margin:8px 0 12px;min-height:48px;font-size:19px;text-align:center;line-height:1.3;max-width:520px}
+#seats{display:none;flex-direction:column;gap:12px;width:100%;max-width:420px;margin-top:10px}
+#seats button{height:64px;border-radius:16px;border:3px solid #fff;font-size:22px;font-weight:900;color:#fff}
+.c0{background:linear-gradient(#e53935,#9a1010)}.c1{background:linear-gradient(#1e88e5,#0d3f8a)}.c2{background:linear-gradient(#43a047,#1b5e20)}
+#buzz{flex:1;width:min(86vw,62vh);max-height:min(86vw,62vh);aspect-ratio:1;border-radius:50%;border:8px solid #fff;margin:6px auto;
+  background:radial-gradient(circle at 40% 35%,#ff7070,#e00018 45%,#7a0010);color:#fff;font-size:min(13vw,64px);font-weight:900;letter-spacing:2px;
+  box-shadow:0 12px 0 #50000c,0 0 60px #ff203c88;transition:transform .05s;display:flex;align-items:center;justify-content:center;
+  will-change:transform;transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+#buzz:active,#buzz.down{transform:translateY(10px);box-shadow:0 2px 0 #50000c,0 0 80px #ff203ccc}
+#buzz.idle{background:radial-gradient(circle at 40% 35%,#6a5a5c,#4a3436 45%,#2a1e1f);color:#bbb;border-color:#999;box-shadow:0 12px 0 #222}
+#buzz.won{background:radial-gradient(circle at 40% 35%,#fff7a0,#ffd400 45%,#a07800);color:#3a2a00;font-size:min(10vw,48px)}
+#buzz.hide{display:none}
+#foot{font-size:12px;opacity:.65;text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><span class="t">LA ROUE DE LA FORTUNE</span><span id="net" class="bad">connexion…</span></header>
+  <div id="me"></div>
+  <div id="status">Connexion au jeu…</div>
+  <div id="seats"></div>
+  <button id="buzz" class="idle">BUZZ</button>
+  <div id="foot">Même Wi-Fi que le PC du jeu • gardez l'écran allumé</div>
+</div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const QS = new URLSearchParams(location.search);
+const NS = QS.get('id') ? '_' + QS.get('id') : '';   // ?id=… : plusieurs « téléphones » dans un même navigateur (tests)
+const DELAY = Math.max(0, +QS.get('delay') || 0);  // ?delay=ms : latence simulée (tests), moitié à l'aller, moitié au retour
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const ID = (localStorage.getItem('rdlf_phone_id' + NS) || (Math.random().toString(36).slice(2, 10)));
+localStorage.setItem('rdlf_phone_id' + NS, ID);
+let seat = localStorage.getItem('rdlf_phone_seat' + NS); seat = seat === null ? null : +seat;
+let state = null, lastState = 0, pressedAt = 0;
+
+// Deux façons de joindre le jeu :
+//  - « p2p » : page du site en ligne, code de partie dans l'adresse (#CODE) → connexion directe WebRTC (PeerJS)
+//  - « relay » : page servie par le relais Python du pack hors ligne
+const CODE = ((location.hash.slice(1).match(/^[A-Za-z0-9]{4,8}$/) || [''])[0]).toUpperCase();
+const MODE = CODE ? 'p2p' : 'relay';
+const PEERJS_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+let peer = null, conn = null, retryT = null, waitMsg = null, asking = false;
+const pendingSync = new Map();
+function setNet(t, cls){ $('#net').textContent = t; $('#net').className = cls; }
+
+/* ---- Synchronisation d'horloge (type NTP) : on garde l'échantillon au plus petit aller-retour ---- */
+const samples = []; let offset = 0, lat = 50;
+function p2pSync(a){
+  return new Promise((res, rej) => {
+    if (!conn || !conn.open) return rej(new Error('pas connecté'));
+    const to = setTimeout(() => { pendingSync.delete(a); rej(new Error('délai')); }, 3000);
+    pendingSync.set(a, j => { clearTimeout(to); res(j); });
+    rawSend({type: 'sync', a});
+  });
+}
+async function ping(){
+  const a = performance.now();
+  let j;
+  if (MODE === 'p2p') j = await p2pSync(a);
+  else {
+    if (DELAY) await sleep(DELAY / 2);
+    const r = await fetch('/time', {cache: 'no-store'}); j = await r.json();
+    if (DELAY) await sleep(DELAY / 2);
+  }
+  const b = performance.now();
+  samples.push({rtt: b - a, off: j.t - (a + b) / 2});
+  while (samples.length > 16) samples.shift();
+  const best = samples.reduce((x, y) => y.rtt < x.rtt ? y : x);
+  offset = best.off; lat = best.rtt / 2;
+}
+async function syncBurst(n){ for (let i = 0; i < n; i++){ try { await ping(); } catch { break; } } }
+const serverNow = () => performance.now() + offset;
+
+async function rawSend(msg){
+  if (DELAY) await sleep(DELAY / 2);
+  if (MODE === 'p2p'){ if (conn && conn.open) try { conn.send(msg); } catch {} return; }
+  return fetch('/send', {method: 'POST', body: JSON.stringify({to: 'game', msg})}).catch(() => {});
+}
+function send(msg){ return rawSend(Object.assign({id: ID, seat}, msg)); }
+function hello(){ send({type: 'hello', lat: Math.round(lat)}); }
+function seatName(){ const s = state && state.seats && state.seats.find(x => x.i === seat); return s ? s.name : ''; }
+
+/* ---- Messages du jeu ---- */
+function onGame(m){
+  if (!m || typeof m !== 'object') return;
+  if (DELAY && !m._d){ m._d = 1; setTimeout(() => onGame(m), DELAY / 2); return; }
+  if (m.type === 'sync'){ const f = pendingSync.get(m.a); if (f){ pendingSync.delete(m.a); f(m); } }
+  else if (m.type === 'gameHello'){ hello(); }
+  else if (m.type === 'state'){ state = m; lastState = Date.now(); render(); }
+  else if (m.type === 'buzzResult' && m.seat === seat){ if (navigator.vibrate) navigator.vibrate(m.won ? [80, 60, 160] : 30); }
+}
+function connect(){   // relais local (SSE)
+  const es = new EventSource('/events?role=phone');
+  es.onopen = () => { setNet('connecté', 'ok'); hello(); };
+  es.onerror = () => setNet('reconnexion…', 'bad');
+  es.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } onGame(m); };
+}
+function p2pConnect(){   // connexion directe au navigateur du jeu
+  if (!peer || peer.destroyed){
+    peer = new Peer({debug: 0});
+    peer.on('open', openConn);
+    peer.on('disconnected', () => { try { peer.reconnect(); } catch {} });
+    peer.on('error', e => {
+      setNet(e.type === 'peer-unavailable' ? 'jeu introuvable…' : 'reconnexion…', 'bad');
+      if (e.type === 'peer-unavailable'){ waitMsg = `Partie <b>${CODE}</b> introuvable.<br><small>Vérifiez que le jeu est ouvert sur le PC et le code affiché. <a href="#" onclick="location.hash='';location.reload()" style="color:#ffd400">Autre code</a></small>`; render(); }
+      retry();
+    });
+  } else if (peer.open) openConn();
+}
+function openConn(){
+  if (conn && conn.open) return;
+  conn = peer.connect('rdlf-' + CODE.toLowerCase(), {reliable: true});
+  conn.on('open', async () => { setNet('connecté', 'ok'); waitMsg = null; samples.length = 0; await syncBurst(8); hello(); });
+  conn.on('data', onGame);
+  conn.on('close', () => { setNet('reconnexion…', 'bad'); retry(); });
+  conn.on('error', () => retry());
+}
+function retry(){ if (retryT) return; retryT = setTimeout(() => { retryT = null; if (!conn || !conn.open) p2pConnect(); }, 2500); }
+function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+function askCode(){
+  asking = true; $('#buzz').className = 'hide'; $('#me').textContent = 'Rejoindre une partie';
+  $('#status').innerHTML = 'Tapez le code affiché sur le PC :<br><input id="code" maxlength="8" autocomplete="off" autocapitalize="characters" ' +
+    'style="margin-top:12px;font-size:32px;width:7em;text-align:center;letter-spacing:6px;text-transform:uppercase;border-radius:12px;border:3px solid #fff;padding:6px">' +
+    '<br><button id="go" style="margin-top:12px;font-size:22px;font-weight:900;padding:10px 30px;border-radius:16px;border:3px solid #fff;background:#e00018;color:#fff">OK</button>';
+  const go = () => { const c = $('#code').value.trim().replace(/[^A-Za-z0-9]/g, ''); if (c.length >= 4){ location.hash = c.toUpperCase(); location.reload(); } };
+  $('#go').onclick = go; $('#code').onkeydown = e => { if (e.key === 'Enter') go(); };
+  setNet('pas de partie', 'bad');
+}
+
+/* ---- Interface ---- */
+function chooseSeat(i){ seat = i; localStorage.setItem('rdlf_phone_seat' + NS, String(i)); hello(); render(); }
+function render(){
+  if (asking) return;
+  const seats = (state && state.seats) || [];
+  if (seat !== null && state && !seats.some(s => s.i === seat)) seat = null;
+  const sb = $('#seats'), bz = $('#buzz');
+  if (!state || Date.now() - lastState > 9000){
+    setHTML($('#me'), ''); sb.style.display = 'none'; if (bz.className !== 'idle') bz.className = 'idle'; if (bz.textContent !== 'BUZZ') bz.textContent = 'BUZZ';
+    setHTML($('#status'), state ? 'Le jeu ne répond plus…' : (waitMsg || (MODE === 'p2p'
+      ? `Connexion à la partie <b>${CODE}</b>…`
+      : 'En attente du jeu sur le PC…<br><small>Ouvrez le jeu sur le PC (fenêtre du relais).</small>')));
+    return;
+  }
+  if (seat === null){
+    setHTML($('#me'), 'Qui êtes-vous ?'); if (bz.className !== 'hide') bz.className = 'hide';
+    sb.style.display = 'flex';
+    const key = JSON.stringify(seats);
+    if (sb._key !== key){
+      sb._key = key;
+      sb.innerHTML = seats.length ? '' : '<div style="text-align:center;opacity:.8">Aucun joueur humain dans la partie.<br>Choisissez « Humain » sur le PC.</div>';
+      seats.forEach(s => { const b = document.createElement('button'); b.className = 'c' + s.i; b.textContent = s.name; b.onclick = () => chooseSeat(s.i); sb.appendChild(b); });
+    }
+    setHTML($('#status'), 'Choisissez votre joueur :');
+    return;
+  }
+  sb.style.display = 'none';
+  if (setHTML($('#me'), `<span class="c${seat}" style="padding:2px 12px;border-radius:12px">${esc(seatName())}</span><button id="chg">changer</button>`))
+    $('#chg').onclick = () => { seat = null; localStorage.removeItem('rdlf_phone_seat' + NS); render(); };
+  const q = state.quick, open = q && state.open.includes(seat) && state.who === -1;
+  const mine = q && state.who === seat;
+  const cls = mine ? 'won' : (open ? '' : 'idle'), txt = mine ? 'À VOUS !' : 'BUZZ';
+  if (bz.className.replace(' down', '') !== cls) bz.className = cls;
+  if (bz.textContent !== txt) bz.textContent = txt;
+  let s;
+  if (!q) s = state.phase ? esc(state.phase) + '<br><small>Le buzzer s\'active pendant les énigmes rapides.</small>' : 'Le buzzer s\'active pendant les énigmes rapides.';
+  else if (mine) s = '<b style="color:#ffd400">Vous avez la main !</b><br>Donnez la réponse sur le PC.';
+  else if (state.who >= 0) s = `<b>${esc((seats.find(x => x.i === state.who) || {name: '?'}).name)}</b> a buzzé…`;
+  else if (state.locked.includes(seat)) s = 'Mauvaise réponse : vous ne pouvez plus buzzer sur cette énigme.';
+  else if (open) s = `Énigme rapide — <b>${esc(state.cat || '')}</b><br>Buzzez dès que vous avez trouvé !`;
+  else s = 'Patientez…';
+  setHTML($('#status'), s);
+}
+// N'écrit dans la page que si le contenu change (réécrire à l'identique fait clignoter le bouton sur certains téléphones).
+function setHTML(el, html){ if (el._html === html) return false; el._html = html; el.innerHTML = html; return true; }
+function esc(t){ return String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])); }
+
+/* ---- Buzz : horodaté au moment du contact, converti en heure du serveur ---- */
+function press(e){
+  e.preventDefault();
+  const t = serverNow();
+  if (seat === null || t - pressedAt < 250) return;
+  pressedAt = t;
+  const b = $('#buzz'); b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 120);
+  if (navigator.vibrate) navigator.vibrate(25);
+  send({type: 'buzz', t, lat: Math.round(lat)});
+}
+$('#buzz').addEventListener('pointerdown', press);
+$('#buzz').addEventListener('contextmenu', e => e.preventDefault());
+
+(async () => {
+  if (MODE === 'relay'){
+    let relay = false;
+    try { await (await fetch('/time', {cache: 'no-store'})).json(); relay = true; } catch {}
+    if (!relay) return askCode();   // page du site ouverte sans code : on le demande
+    await syncBurst(8);
+    connect();
+  } else {
+    $('#foot').textContent = 'Wi-Fi ou données mobiles • gardez l\'écran allumé';
+    render();
+    try { await loadScript(PEERJS_URL); } catch { setNet('hors ligne', 'bad'); waitMsg = 'Impossible de charger le module de connexion.<br><small>Le téléphone a-t-il accès à Internet ?</small>'; render(); return; }
+    p2pConnect();
+  }
+  setInterval(() => { if (MODE === 'relay' || (conn && conn.open)) ping().catch(() => {}); }, 4000);          // recalage régulier
+  setInterval(() => { send({type: 'ping', lat: Math.round(lat)}); render(); }, 3000);  // présence + latence
+  try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch {}
+})();
+</script>
+</body>
+</html>

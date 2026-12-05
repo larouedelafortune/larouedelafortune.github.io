@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>La Roue de la Fortune</title>
+<title>La Roue de la Fortune — jouer gratuitement</title>
+<meta name="description" content="Jouez à La Roue de la Fortune gratuitement dans le navigateur : plus de 3 400 énigmes, roue, voyelles, énigmes rapides, 1 à 3 joueurs contre l'ordinateur ou entre amis.">
+<link rel="canonical" href="https://larouedelafortune.github.io/jeu.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="La Roue de la Fortune — jouer gratuitement">
+<meta property="og:image" content="https://larouedelafortune.github.io/og.png">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;background:#090418;font-family:"Segoe UI",Arial,Helvetica,sans-serif;color:#fff;user-select:none}
@@ -218,6 +223,8 @@ button:disabled{cursor:default}
     <button class="tbtn" id="tPause" title="Pause (Échap)">⏸</button>
     <button class="tbtn" id="tRules" title="Règles du jeu">?</button>
     <button class="tbtn" id="tMenu" title="Retour au menu">Menu</button>
+    <a class="tbtn" id="tCoffee" href="https://buymeacoffee.com/yo49" target="_blank" rel="noopener" title="Soutenir le jeu (Buy Me a Coffee)"
+       style="text-decoration:none;background:#ffdd00;color:#111;font-weight:800">☕ Un café ?</a>
   </div>
 
   <div id="wheelWrap">
@@ -267,6 +274,8 @@ button:disabled{cursor:default}
   <div id="pauseOv" class="overlay hidden">PAUSE<div>Appuyez sur Échap ou cliquez pour reprendre</div></div>
 
   <div id="setup" class="overlay">
+    <a href="https://buymeacoffee.com/yo49" target="_blank" rel="noopener" title="Soutenir le jeu (Buy Me a Coffee)"
+       style="position:absolute;top:12px;right:14px;padding:8px 16px;border-radius:20px;background:#ffdd00;color:#111;font-weight:800;text-decoration:none;box-shadow:0 3px 0 #a07800;z-index:2">☕ Offrir un café</a>
     <div class="logo"><div class="rays"></div><h1>LA ROUE<br>DE LA FORTUNE</h1></div>
     <div class="seats" id="seats"></div>
     <div class="opts">
@@ -5454,6 +5463,7 @@ const QR = (() => {
 const Remote = {
   base: (location.protocol.startsWith('http') && location.pathname.endsWith('/jeu')) ? '' : 'http://localhost:8821',  // servi par le relais = même origine
   ok:false, off:0, port:8821, samples:[], phones:{}, phase:'', es:null, lastSent:'', lastSentAt:0, ips:[],
+  mode:'', peer:null, conns:new Set(), code:'', p2pErr:'',
   now(){ return performance.now() + this.off; },
   async ping(){
     const a = performance.now();
@@ -5464,6 +5474,10 @@ const Remote = {
   },
   async init(){
     if (TURBO < 1 && !PARAMS.has('phones')) return;
+    // Site en ligne (https) : connexion directe navigateur ↔ téléphones (WebRTC), rien à installer.
+    // Ouvert depuis le relais Python (pack hors ligne) : relais local.
+    if ((location.protocol === 'https:' && this.base !== '') || PARAMS.has('p2p')) return this.initP2P();
+    this.mode = 'relay';
     try { for (let i=0; i<6; i++) await this.ping(); } catch { this.showInfo(); return; }
     this.ok = true;
     try { const j = await (await fetch(this.base + '/info', {cache:'no-store'})).json(); this.ips = j.ips || []; this.port = j.port || 8821; } catch {}
@@ -5473,6 +5487,43 @@ const Remote = {
     setInterval(() => this.ping().catch(() => {}), 5000);
     setInterval(() => { this.prune(); this.push(true); this.showInfo(); }, 2000);
     this.showInfo();
+  },
+  async initP2P(){
+    this.mode = 'p2p'; this.showInfo();
+    try { await loadScript(PEERJS_URL); } catch { this.p2pErr = 'module de connexion indisponible (pas d\'Internet ?)'; this.showInfo(); return; }
+    const roomCode = () => Array.from({length:5}, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
+    let tries = 0;
+    this.code = sessionStorage.getItem('rdlf_room') || roomCode();
+    const start = () => {
+      const peer = new Peer('rdlf-' + this.code.toLowerCase(), {debug:0});
+      this.peer = peer;
+      peer.on('open', () => { tries = 0; sessionStorage.setItem('rdlf_room', this.code); this.ok = true; this.p2pErr = ''; this.lastSent = ''; this.push(); this.showInfo(); });
+      peer.on('connection', conn => {
+        conn.on('open', () => { this.conns.add(conn); this.lastSent = ''; this.push(); });
+        conn.on('data', d => this.onData(conn, d));
+        conn.on('close', () => this.conns.delete(conn));
+        conn.on('error', () => this.conns.delete(conn));
+      });
+      peer.on('disconnected', () => { setTimeout(() => { if (peer.disconnected && !peer.destroyed) try { peer.reconnect(); } catch {} }, 1500); });
+      peer.on('error', e => {
+        if (e.type === 'unavailable-id'){
+          // code encore réservé (page rechargée) : on réessaie le même code, puis on en change
+          peer.destroy();
+          if (++tries > 3){ this.code = roomCode(); tries = 0; }
+          setTimeout(start, 2000);
+        } else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)){
+          this.p2pErr = 'connexion perdue, nouvelle tentative…'; this.showInfo();
+          setTimeout(() => { if (!peer.destroyed && peer.disconnected) try { peer.reconnect(); } catch {} }, 3000);
+        }
+      });
+    };
+    start();
+    setInterval(() => { this.prune(); this.push(true); this.showInfo(); }, 2000);
+  },
+  onData(conn, d){
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'sync'){ try { conn.send({type:'sync', a:d.a, t:performance.now()}); } catch {} return; }
+    d.rx = performance.now(); this.onMsg(d);
   },
   alive(){ const t = Date.now(); return Object.values(this.phones).filter(p => t - p.last < 9000 && p.seat !== null && p.seat !== undefined); },
   prune(){ const t = Date.now(); for (const k in this.phones) if (t - this.phones[k].last > 30000) delete this.phones[k]; },
@@ -5511,9 +5562,27 @@ const Remote = {
     this.lastSent = st; this.lastSentAt = Date.now();
     this.send('phone', JSON.parse(st));
   },
-  send(to, msg){ if (this.ok) fetch(this.base + '/send', {method:'POST', body: JSON.stringify({to, msg})}).catch(() => {}); },
+  send(to, msg){
+    if (!this.ok) return;
+    if (this.mode === 'p2p'){ if (to === 'phone') this.conns.forEach(c => { if (c.open) try { c.send(msg); } catch {} }); return; }
+    fetch(this.base + '/send', {method:'POST', body: JSON.stringify({to, msg})}).catch(() => {});
+  },
+  phoneList(){
+    const n = this.alive().length, total = Object.keys(this.phones).length;
+    return n ? `<br>${n} téléphone${n > 1 ? 's' : ''} connecté${n > 1 ? 's' : ''} : ` + this.alive().map(p => { const s = this.seatList().find(x => x.i === p.seat); return s ? `${esc(s.name)} (≈${Math.round(p.lat)} ms)` : 'joueur à choisir'; }).join(', ')
+      : (total ? '<br>Téléphone connecté : choisissez un joueur dessus.' : '<br>Aucun téléphone connecté pour l\'instant.');
+  },
   showInfo(){
     const el = $('#phoneInfo'); if (!el) return;
+    if (this.mode === 'p2p'){
+      if (!this.ok){ el.className = 'off'; el.innerHTML = '📱 Buzzers sur téléphone : ' + (this.p2pErr ? esc(this.p2pErr) : 'préparation…'); return; }
+      const url = new URL('buzzer.html', location.href).href.split('#')[0], full = url + '#' + this.code;
+      if (this.qrFor !== full){ this.qrFor = full; this.qrSvg = QR.svg(full, 210); }
+      el.className = '';
+      el.innerHTML = `<div class="qr">${this.qrSvg}</div><div class="txt">📱 <b>Buzzers sur téléphone</b> — scannez le QR code, ou ouvrez <b class="url">${esc(url.replace(/^https?:\/\//, ''))}</b> et tapez le code <b class="url">${this.code}</b>, puis choisissez votre joueur (réglé sur « Humain »).` +
+        (this.p2pErr ? `<br>⚠ ${esc(this.p2pErr)}` : '') + this.phoneList() + '</div>';
+      return;
+    }
     if (!this.ok){
       el.className = 'off';
       el.innerHTML = location.protocol === 'https:'
@@ -5526,11 +5595,13 @@ const Remote = {
     if (this.ips.length && this.qrFor !== this.ips[0]){ this.qrFor = this.ips[0]; this.qrSvg = QR.svg(`http://${this.ips[0]}:${this.port}`, 210); }
     el.innerHTML = (this.ips.length ? `<div class="qr">${this.qrSvg}</div>` : '') + `<div class="txt">📱 <b>Buzzers sur téléphone</b> — sur le même Wi-Fi, scannez le QR code ou ouvrez ` +
       (this.ips.length ? this.ips.map(ip => `<b class="url">${esc(ip)}:${this.port}</b>`).join(' ou ') : '<b>l\'adresse affichée dans la fenêtre du relais</b>') +
-      ` puis choisissez votre joueur (réglé sur « Humain »). ` +
-      (n ? `<br>${n} téléphone${n > 1 ? 's' : ''} connecté${n > 1 ? 's' : ''} : ` + this.alive().map(p => { const s = this.seatList().find(x => x.i === p.seat); return s ? `${esc(s.name)} (≈${Math.round(p.lat)} ms)` : 'joueur à choisir'; }).join(', ')
-         : (total ? '<br>Téléphone connecté : choisissez un joueur dessus.' : '<br>Aucun téléphone connecté pour l\'instant.')) + '</div>';
+      ` puis choisissez votre joueur (réglé sur « Humain »). ` + this.phoneList() + '</div>';
   }
 };
+const PEERJS_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+function loadScript(src){
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+}
 
 /* ---------------------- Énigme rapide (mini-jeu de rapidité) ---------------------- */
 async function quickRound(value, eligible, title='ÉNIGME RAPIDE'){

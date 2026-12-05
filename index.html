@@ -4,19 +4,53 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1a0b3d">
-<meta name="description" content="Jeu de la roue gratuit dans le navigateur : énigmes, roue, voyelles, énigmes rapides, buzzers sur téléphone. Sans compte, sans pub.">
-<title>La Roue — jeu gratuit</title>
+<title>La Roue de la Fortune — jeu gratuit en ligne, sans inscription</title>
+<meta name="description" content="Jouez gratuitement à La Roue de la Fortune dans votre navigateur : plus de 3 400 énigmes, roue, voyelles, énigmes rapides et buzzers sur téléphone. De 1 à 3 joueurs, sans compte, sans pub.">
+<link rel="canonical" href="https://larouedelafortune.github.io/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="La Roue de la Fortune">
+<meta property="og:title" content="La Roue de la Fortune — jeu gratuit en ligne">
+<meta property="og:description" content="Plus de 3 400 énigmes, la roue, les voyelles, les énigmes rapides et des buzzers sur téléphone. Gratuit, sans compte.">
+<meta property="og:url" content="https://larouedelafortune.github.io/">
+<meta property="og:image" content="https://larouedelafortune.github.io/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "La Roue de la Fortune",
+  "url": "https://larouedelafortune.github.io/",
+  "image": "https://larouedelafortune.github.io/og.png",
+  "description": "Jeu de la roue gratuit dans le navigateur : plus de 3 400 énigmes, roue, voyelles, énigmes rapides et buzzers sur téléphone. De 1 à 3 joueurs, contre l'ordinateur ou entre amis.",
+  "inLanguage": "fr",
+  "genre": ["Jeu de lettres", "Jeu télévisé", "Jeu de société"],
+  "gamePlatform": "Navigateur web",
+  "applicationCategory": "Game",
+  "operatingSystem": "Windows, macOS, Linux, Android, iOS",
+  "playMode": ["SinglePlayer", "MultiPlayer"],
+  "numberOfPlayers": {"@type": "QuantitativeValue", "minValue": 1, "maxValue": 3},
+  "isAccessibleForFree": true,
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}
+}
+</script>
 <style>
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:radial-gradient(ellipse at 50% 0%,#3b1d86,#1a0b3d 60%) fixed;color:#fff;
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55}
 a{color:#ffd400}
+.coffee{position:fixed;top:14px;right:14px;z-index:10;display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:24px;
+  background:#ffdd00;color:#111;font-weight:800;text-decoration:none;box-shadow:0 3px 0 #a07800,0 4px 18px #0006}
+.coffee:hover{filter:brightness(1.05)}
 main{max-width:860px;margin:0 auto;padding:28px 20px 40px}
-header{text-align:center;padding:30px 0 10px}
-h1{margin:0;font-size:clamp(34px,7vw,64px);font-weight:900;letter-spacing:1px;color:#ffd400;
+header{text-align:center;padding:40px 0 10px}
+h1{margin:0;font-size:clamp(34px,7vw,62px);font-weight:900;letter-spacing:1px;line-height:1.08;color:#ffd400;
   text-shadow:0 4px 0 #7a5a00,0 0 30px #ffd40055}
-.tag{font-size:19px;opacity:.9;margin:10px 0 26px}
+.tag{font-size:19px;opacity:.9;margin:14px 0 26px}
 .wheel{width:150px;height:150px;margin:0 auto 22px;border-radius:50%;border:6px solid #ffd400;
   background:conic-gradient(#e53935 0 12.5%,#1e88e5 0 25%,#43a047 0 37.5%,#fdd835 0 50%,#8e24aa 0 62.5%,#fb8c00 0 75%,#000 0 87.5%,#00acc1 0);
   box-shadow:0 0 40px #ffd40055;animation:spin 18s linear infinite}
@@ -28,49 +62,55 @@ h1{margin:0;font-size:clamp(34px,7vw,64px);font-weight:900;letter-spacing:1px;co
 .note{font-size:14px;opacity:.7;margin-top:12px}
 section{background:#0005;border:1px solid #ffffff22;border-radius:18px;padding:20px 24px;margin-top:22px}
 h2{margin:0 0 10px;color:#ffd400;font-size:24px}
-ul{padding-left:22px;margin:6px 0}
-.dl{display:inline-block;margin-top:8px;padding:10px 22px;border-radius:24px;background:#1e88e5;color:#fff;font-weight:800;text-decoration:none;border:2px solid #fff}
+ul,ol{padding-left:22px;margin:6px 0}
 .donate{text-align:center}
 .pp{display:inline-flex;align-items:center;gap:10px;margin-top:10px;padding:13px 30px;border-radius:30px;background:#ffdd00;color:#111;
   font-weight:900;font-size:19px;text-decoration:none;box-shadow:0 4px 0 #a07800}
 .pp:hover{filter:brightness(1.05)}
-ol{padding-left:22px;margin:6px 0}
 code{background:#0007;padding:1px 6px;border-radius:6px}
+details{margin-top:10px}
+summary{cursor:pointer;opacity:.85}
 footer{text-align:center;font-size:13px;opacity:.6;margin-top:30px}
+@media (max-width:520px){.coffee{top:auto;bottom:14px}}
 </style>
 </head>
 <body>
+<a class="coffee" href="https://buymeacoffee.com/yo49" target="_blank" rel="noopener">☕ Offrir un café</a>
 <main>
   <header>
     <div class="wheel" aria-hidden="true"></div>
-    <h1>LA ROUE</h1>
+    <h1>LA ROUE<br>DE LA FORTUNE</h1>
     <p class="tag">Le jeu de la roue, gratuit, dans votre navigateur.<br>De 1 à 3 joueurs, contre l'ordinateur ou entre amis.</p>
     <a class="play" href="jeu.html">▶ JOUER</a>
     <p class="note">Aucun compte, aucune pub, rien à installer. Le son se règle dans le jeu.</p>
   </header>
 
   <section>
-    <h2>Le jeu</h2>
+    <h2>Jouer à La Roue de la Fortune en ligne</h2>
     <ul>
-      <li>Plus de 3 400 énigmes dans 33 thèmes, des énigmes « double sens » et une grande finale.</li>
-      <li>Roue avec Banqueroute, Passe ton tour, voyelles à 250 €.</li>
-      <li>Énigmes rapides avec buzzer (clavier, souris… ou téléphone, voir plus bas).</li>
-      <li>Adversaires ordinateur, voix de l'animateur, musique et bruitages (tout se coupe).</li>
+      <li>Plus de 3 400 énigmes dans 33 thèmes (expressions, cinéma, chansons, cuisine, géographie…), des énigmes « double sens » et une grande finale.</li>
+      <li>La roue avec Banqueroute, Passe ton tour, et les voyelles à 250 €.</li>
+      <li>Énigmes rapides avec buzzer : clavier, souris… ou téléphone.</li>
+      <li>Adversaires ordinateur (facile, moyen, difficile), voix de l'animateur, musique et bruitages (tout se coupe).</li>
+      <li>Fonctionne sur PC, Mac et tablette, dans Chrome, Edge, Firefox ou Safari.</li>
     </ul>
     <p class="note">Conseil : Microsoft Edge a les plus belles voix françaises.</p>
   </section>
 
   <section id="buzzers">
     <h2>📱 Buzzers sur téléphone</h2>
-    <p>Chaque joueur peut buzzer depuis son téléphone, avec compensation de la latence (le premier qui appuie gagne, même avec un Wi-Fi lent).
-      Il faut un petit relais sur le PC du jeu, car les téléphones parlent au PC par le Wi-Fi de la maison :</p>
+    <p>Chaque joueur peut buzzer depuis son téléphone, sans rien installer :</p>
     <ol>
-      <li>Téléchargez et dézippez le pack : <a class="dl" href="la-roue-buzzers.zip" download>⬇ Pack buzzers (.zip)</a></li>
-      <li>Installez <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">Python</a> si ce n'est pas déjà fait (cochez « Add Python to PATH »).</li>
-      <li>Double-cliquez sur <code>Buzzers téléphone.bat</code> : le jeu s'ouvre.</li>
-      <li>Les joueurs scannent le QR code affiché dans le jeu (même Wi-Fi que le PC).</li>
+      <li>Ouvrez le jeu sur le PC et réglez les joueurs sur « Humain ».</li>
+      <li>Chaque joueur scanne le QR code affiché sur l'écran de départ (ou tape le code de la partie).</li>
+      <li>Il choisit son nom sur le téléphone : c'est prêt.</li>
     </ol>
-    <p class="note">Si Windows demande l'accès réseau, autorisez Python sur les réseaux privés. Rien ne sort de votre réseau local.</p>
+    <p>La latence est compensée : c'est le premier qui appuie qui gagne, même avec un réseau plus lent.</p>
+    <details>
+      <summary>Jouer sans Internet (pack hors ligne)</summary>
+      <p>Téléchargez le <a href="la-roue-buzzers.zip" download>pack hors ligne (.zip)</a>, installez <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">Python</a>,
+        puis double-cliquez sur <code>Buzzers téléphone.bat</code>. Les téléphones doivent être sur le même Wi-Fi que le PC.</p>
+    </details>
   </section>
 
   <section class="donate">
@@ -81,7 +121,8 @@ footer{text-align:center;font-size:13px;opacity:.6;margin-top:30px}
 
   <footer>
     Jeu amateur non officiel, sans lien avec les chaînes ni les ayants droit du jeu télévisé.<br>
-    Les dons sont facultatifs et ne donnent accès à aucun contenu supplémentaire.
+    Les dons sont facultatifs et ne donnent accès à aucun contenu supplémentaire.<br>
+    Buzzers sur téléphone : connexion directe entre navigateurs (WebRTC, via le service gratuit PeerJS).
   </footer>
 </main>
 </body>
