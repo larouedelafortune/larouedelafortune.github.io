@@ -111,6 +111,15 @@ button:disabled{cursor:default}
 .key.used{background:#3a2f66!important;color:#7d72ad!important;border-color:#4a3e80!important;opacity:.8;text-decoration:line-through}
 .key.active:not(:disabled){box-shadow:0 0 0 3px #ffd400;transform:translateY(-1px)}
 .key.pick{background:#ffd400!important;color:#000!important;transform:scale(1.12)}
+.key.chosen{background:#ffd400!important;color:#000!important;border-color:#fff!important;text-decoration:none;opacity:1;box-shadow:0 0 12px #ffd400}
+/* lettres de la finale */
+.flets{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-weight:800}
+.flets b{display:inline-flex;align-items:center;justify-content:center;width:38px;height:44px;border-radius:7px;background:#fff;color:#1b0f4a;font-size:26px;font-weight:900}
+.flets b.ch{background:#ffd400;color:#000;box-shadow:0 0 10px #ffd400}
+.flets b.q{background:rgba(255,255,255,.15);color:#fff}
+.flets i{font-style:normal;margin:0 6px;opacity:.8}
+#legend .flets{grid-column:1 / -1;font-size:15px}
+#legend .flets b{width:32px;height:38px;font-size:22px}
 
 /* ---------- Joueurs ---------- */
 #players{position:absolute;left:25px;top:786px;width:1550px;height:104px;display:flex;gap:20px}
@@ -4946,6 +4955,12 @@ function setLegend(segs){
   $('#legend').innerHTML = types.map(t => { const [l,bg,fg,d] = LEGEND[t]; return `<div><span style="background:${bg};color:${fg}">${l}</span>${d}</div>`; }).join('');
 }
 function setLegendText(html){ $('#legend').classList.add('wide'); $('#legend').innerHTML = html; }
+// Lettres de la finale : offertes (blanc) + choisies (jaune) + cases restant à choisir
+function finalLettersHTML(){
+  const F = S.finalLetters; if (!F) return '';
+  const todo = Array.from({length: Math.max(0, 4 - F.chosen.length)}, () => '<b class="q">?</b>').join('');
+  return `<div class="flets">Lettres : ${F.given.map(L => `<b>${L}</b>`).join('')}<i>+</i>${F.chosen.map(L => `<b class="ch">${L}</b>`).join('')}${todo}</div>`;
+}
 
 function renderPlayers(){
   const box = $('#players'); box.innerHTML = '';
@@ -4976,8 +4991,8 @@ function buildKeyboard(){
 }
 function refreshKeyboard(){
   document.querySelectorAll('.key').forEach(b => {
-    const L = b.dataset.l, used = S.used.has(L);
-    b.classList.toggle('used', used);
+    const L = b.dataset.l, used = S.used.has(L), chosen = !!(S.finalLetters && S.finalLetters.chosen.includes(L));
+    b.classList.toggle('used', used && !chosen); b.classList.toggle('chosen', chosen);
     const ok = S.letterPick && !S.letterPick.allow(L);
     b.disabled = !ok; b.classList.toggle('active', !!ok);
   });
@@ -5854,9 +5869,12 @@ async function finale(){
   const pz = pickFinal();
   S.used = new Set(); refreshKeyboard(); Board.load(pz.text); setCategory(pz.cat);
   say(`Voici l'énigme finale — thème <b>${esc(pz.cat)}</b>. On dévoile les lettres R, S, T, L, N et E…`); await wait(1800);
+  S.finalLetters = {given: ['R','S','T','L','N','E'], chosen: []};
+  const showLetters = () => setLegendText(finalLettersHTML());
+  showLetters();
   for (const L of ['R','S','T','L','N','E']){ S.used.add(L); refreshKeyboard(); await Board.reveal(L, true); }
   await wait(600);
-  const chosen = [];
+  const chosen = S.finalLetters.chosen;
   for (let k = 0; k < 4; k++){
     const vowel = k === 3; let L;
     if (f.type === 'human'){
@@ -5866,7 +5884,7 @@ async function finale(){
       say(`<b>${esc(f.name)}</b> choisit ${vowel ? 'une voyelle' : 'une consonne'}…`, {silent:true}); await aiWait(900);
       L = vowel ? aiPick(f, VOW_FREQ, -0.1) : aiPick(f, CONS_FREQ, -0.15); await showPick(L);
     }
-    chosen.push(L); S.used.add(L); refreshKeyboard();
+    chosen.push(L); S.used.add(L); refreshKeyboard(); showLetters();
     say(`Lettres choisies : <b>${chosen.join(' ')}</b>`);
   }
   await wait(500);
@@ -5878,7 +5896,7 @@ async function finale(){
   if (Board.allShown()){ won = true; say(`L'énigme est entièrement découverte !`); await wait(1500); }
   else if (f.type === 'human'){
     say(`<b>${secs} secondes</b> pour trouver ! Vous pouvez faire autant de propositions que vous voulez.`);
-    const g = await askBoard({title:`${esc(f.name)} — ${secs} secondes !`, body:`Thème : <b>${esc(pz.cat)}</b>. Essais illimités : corrigez et revalidez autant que nécessaire.`,
+    const g = await askBoard({title:`${esc(f.name)} — ${secs} secondes !`, body:`${finalLettersHTML()}<div style="margin-top:8px">Thème : <b>${esc(pz.cat)}</b>. Essais illimités : corrigez et revalidez autant que nécessaire.</div>`,
       seconds:secs, cancellable:false, okLabel:'Proposer',
       onSubmit: r => { if (r.ok) return 'ok'; Snd.wrong(); return 'retry'; }});
     won = g !== null;
@@ -5918,7 +5936,7 @@ function gamePlan(){
   ];
 }
 async function runGame(){
-  S.gameUsed = {}; S.jackpot = 5000; updateJackpot();
+  S.gameUsed = {}; S.jackpot = 5000; updateJackpot(); S.finalLetters = null;
   S.players.forEach(p => { p.bank = 0; p.round = 0; p.prizes = []; p.jackpotToken = false; });
   Wheel.set(WHEELS[1]); setLegend(WHEELS[1]); Board.load(''); setCategory(''); renderPlayers();
   setRoundLabel('Bienvenue !');
