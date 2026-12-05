@@ -27,6 +27,10 @@ header .t{font-weight:900;letter-spacing:.5px;color:#ffd400}
   will-change:transform;transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
 #buzz:active,#buzz.down{transform:translateY(10px);box-shadow:0 2px 0 #50000c,0 0 80px #ff203ccc}
 #buzz.idle{background:radial-gradient(circle at 40% 35%,#6a5a5c,#4a3436 45%,#2a1e1f);color:#bbb;border-color:#999;box-shadow:0 12px 0 #222}
+#buzz.spin{background:radial-gradient(circle at 40% 35%,#8dffb0,#18b84a 45%,#0b5a22);box-shadow:0 12px 0 #073d16,0 0 60px #3ee07a88}
+#buzz.spin.down{transform:translateY(10px);box-shadow:0 2px 0 #073d16,0 0 80px #3ee07acc}
+#gauge{display:none;width:min(86vw,420px);height:22px;border-radius:11px;border:3px solid #fff;background:#0006;overflow:hidden;margin:4px auto 8px}
+#gauge div{height:100%;width:0;background:linear-gradient(90deg,#3ee07a,#ffd400,#ff3d3d)}
 #buzz.won{background:radial-gradient(circle at 40% 35%,#fff7a0,#ffd400 45%,#a07800);color:#3a2a00;font-size:min(10vw,48px)}
 #buzz.hide{display:none}
 #ansBtns{display:none;gap:10px;justify-content:center;flex-wrap:wrap;margin:2px auto 10px}
@@ -57,6 +61,7 @@ header .t{font-weight:900;letter-spacing:.5px;color:#ffd400}
   <div id="status">Connexion au jeu…</div>
   <div id="seats"></div>
   <button id="buzz" class="idle">BUZZ</button>
+  <div id="gauge"><div></div></div>
   <div id="ansBtns"><button id="typeBtn">⌨ Taper la réponse</button><button id="passBtn">Passer son tour</button></div>
   <div id="typer">
     <div id="tiles"></div>
@@ -206,11 +211,17 @@ function render(){
   disp($('#ansBtns'), canType && !typing ? 'flex' : 'none');
   disp($('#typer'), typing ? 'flex' : 'none');
   if (typing) setHTML($('#tiles'), tilesHTML(state.typing));
-  const cls = typing ? 'hide' : mine ? 'won' : (open ? '' : 'idle'), txt = mine ? 'À VOUS !' : 'BUZZ';
+  const spinMode = !q && state.spin === seat;
+  if (!spinMode && !charging) disp($('#gauge'), 'none');
+  else if (spinMode) disp($('#gauge'), 'block');
+  if (spinMode && !wasSpin && !charging) $('#gauge div').style.width = '0';   // nouveau tour : jauge vide
+  wasSpin = spinMode;
+  const cls = typing ? 'hide' : mine ? 'won' : spinMode ? 'spin' : (open ? '' : 'idle'), txt = mine ? 'À VOUS !' : spinMode ? 'SPIN' : 'BUZZ';
   if (bz.className.replace(' down', '') !== cls) bz.className = cls;
   if (bz.textContent !== txt) bz.textContent = txt;
   let s;
-  if (!q) s = state.phase ? esc(state.phase) + '<br><small>Le buzzer s\'active pendant les énigmes rapides.</small>' : 'Le buzzer s\'active pendant les énigmes rapides.';
+  if (spinMode) s = '<b style="color:#3ee07a">À vous de tourner la roue !</b><br>Maintenez SPIN pour doser la force, puis relâchez.';
+  else if (!q) s = state.phase ? esc(state.phase) + '<br><small>Le buzzer s\'active pendant les énigmes rapides.</small>' : 'Le buzzer s\'active pendant les énigmes rapides.';
   else if (mine && typing) s = '<b style="color:#ffd400">Complétez l\'énigme</b> puis VALIDER';
   else if (mine) s = '<b style="color:#ffd400">Vous avez la main !</b><br>' + (canType ? 'Tapez la réponse ici ou sur le PC.' : 'Donnez la réponse sur le PC.');
   else if (state.who >= 0) s = `<b>${esc((seats.find(x => x.i === state.who) || {name: '?'}).name)}</b> a buzzé…`;
@@ -252,8 +263,32 @@ function setHTML(el, html){ if (el._html === html) return false; el._html = html
 function esc(t){ return String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])); }
 
 /* ---- Buzz : horodaté au moment du contact, converti en heure du serveur ---- */
+/* ---- SPIN : on maintient pour doser la force (même courbe que sur le PC), on relâche pour lancer ---- */
+let charging = false, chargeT0 = 0, chargeRaf = 0, wasSpin = false;
+const powerAt = now => (1 - Math.cos((now - chargeT0) / 1000 * 2.6)) / 2;
+function spinStart(){
+  charging = true; chargeT0 = performance.now(); disp($('#gauge'), 'block');
+  if (navigator.vibrate) navigator.vibrate(15);
+  send({type: 'spinStart'});
+  const loop = now => { if (!charging) return; $('#gauge div').style.width = (powerAt(now) * 100).toFixed(1) + '%'; chargeRaf = requestAnimationFrame(loop); };
+  chargeRaf = requestAnimationFrame(loop);
+}
+function spinEnd(){
+  if (!charging) return;
+  charging = false; cancelAnimationFrame(chargeRaf);
+  const p = Math.max(0.15, powerAt(performance.now()));
+  $('#gauge div').style.width = (p * 100).toFixed(1) + '%';
+  if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
+  send({type: 'spinEnd', power: p});
+  $('#buzz').classList.remove('down');
+}
+['pointerup', 'pointercancel', 'pointerleave'].forEach(t => $('#buzz').addEventListener(t, spinEnd));
 function press(e){
   e.preventDefault();
+  if ($('#buzz').classList.contains('spin')){
+    if (!charging){ try { $('#buzz').setPointerCapture(e.pointerId); } catch {} $('#buzz').classList.add('down'); spinStart(); }
+    return;
+  }
   const t = serverNow(), here = performance.now();   // anti-rebond sur l'horloge du téléphone (celle du jeu change s'il est rechargé)
   if (seat === null || here - pressedAt < 250) return;
   pressedAt = here;
