@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1a0b3d">
+<meta name="description" content="Jeu de la roue gratuit dans le navigateur : énigmes, roue, voyelles, énigmes rapides, buzzers sur téléphone. Sans compte, sans pub.">
+<title>La Roue — jeu gratuit</title>
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,#3b1d86,#1a0b3d 60%) fixed;color:#fff;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55}
+a{color:#ffd400}
+main{max-width:860px;margin:0 auto;padding:28px 20px 40px}
+header{text-align:center;padding:30px 0 10px}
+h1{margin:0;font-size:clamp(34px,7vw,64px);font-weight:900;letter-spacing:1px;color:#ffd400;
+  text-shadow:0 4px 0 #7a5a00,0 0 30px #ffd40055}
+.tag{font-size:19px;opacity:.9;margin:10px 0 26px}
+.wheel{width:150px;height:150px;margin:0 auto 22px;border-radius:50%;border:6px solid #ffd400;
+  background:conic-gradient(#e53935 0 12.5%,#1e88e5 0 25%,#43a047 0 37.5%,#fdd835 0 50%,#8e24aa 0 62.5%,#fb8c00 0 75%,#000 0 87.5%,#00acc1 0);
+  box-shadow:0 0 40px #ffd40055;animation:spin 18s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.wheel{animation:none}}
+.play{display:inline-block;padding:18px 46px;border-radius:40px;background:linear-gradient(#ff5252,#c00018);color:#fff;
+  font-size:26px;font-weight:900;text-decoration:none;border:4px solid #fff;box-shadow:0 6px 0 #5a0008,0 0 24px #ff203c88}
+.play:hover{filter:brightness(1.1)}
+.note{font-size:14px;opacity:.7;margin-top:12px}
+section{background:#0005;border:1px solid #ffffff22;border-radius:18px;padding:20px 24px;margin-top:22px}
+h2{margin:0 0 10px;color:#ffd400;font-size:24px}
+ul{padding-left:22px;margin:6px 0}
+.dl{display:inline-block;margin-top:8px;padding:10px 22px;border-radius:24px;background:#1e88e5;color:#fff;font-weight:800;text-decoration:none;border:2px solid #fff}
+.donate{text-align:center}
+.pp{display:inline-flex;align-items:center;gap:10px;margin-top:10px;padding:13px 30px;border-radius:30px;background:#ffc439;color:#111;
+  font-weight:900;font-size:19px;text-decoration:none;box-shadow:0 4px 0 #a07800}
+.pp:hover{filter:brightness(1.05)}
+ol{padding-left:22px;margin:6px 0}
+code{background:#0007;padding:1px 6px;border-radius:6px}
+footer{text-align:center;font-size:13px;opacity:.6;margin-top:30px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="wheel" aria-hidden="true"></div>
+    <h1>LA ROUE</h1>
+    <p class="tag">Le jeu de la roue, gratuit, dans votre navigateur.<br>De 1 à 3 joueurs, contre l'ordinateur ou entre amis.</p>
+    <a class="play" href="jeu.html">▶ JOUER</a>
+    <p class="note">Aucun compte, aucune pub, rien à installer. Le son se règle dans le jeu.</p>
+  </header>
+
+  <section>
+    <h2>Le jeu</h2>
+    <ul>
+      <li>Plus de 3 400 énigmes dans 33 thèmes, des énigmes « double sens » et une grande finale.</li>
+      <li>Roue avec Banqueroute, Passe ton tour, voyelles à 250 €.</li>
+      <li>Énigmes rapides avec buzzer (clavier, souris… ou téléphone, voir plus bas).</li>
+      <li>Adversaires ordinateur, voix de l'animateur, musique et bruitages (tout se coupe).</li>
+    </ul>
+    <p class="note">Conseil : Microsoft Edge a les plus belles voix françaises.</p>
+  </section>
+
+  <section id="buzzers">
+    <h2>📱 Buzzers sur téléphone</h2>
+    <p>Chaque joueur peut buzzer depuis son téléphone, avec compensation de la latence (le premier qui appuie gagne, même avec un Wi-Fi lent).
+      Il faut un petit relais sur le PC du jeu, car les téléphones parlent au PC par le Wi-Fi de la maison :</p>
+    <ol>
+      <li>Téléchargez et dézippez le pack : <a class="dl" href="la-roue-buzzers.zip" download>⬇ Pack buzzers (.zip)</a></li>
+      <li>Installez <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">Python</a> si ce n'est pas déjà fait (cochez « Add Python to PATH »).</li>
+      <li>Double-cliquez sur <code>Buzzers téléphone.bat</code> : le jeu s'ouvre.</li>
+      <li>Les joueurs scannent le QR code affiché dans le jeu (même Wi-Fi que le PC).</li>
+    </ol>
+    <p class="note">Si Windows demande l'accès réseau, autorisez Python sur les réseaux privés. Rien ne sort de votre réseau local.</p>
+  </section>
+
+  <section class="donate">
+    <h2>Soutenir le jeu ❤</h2>
+    <p>Le jeu est et restera gratuit. Si vous l'aimez, un petit don aide à ajouter des énigmes et des nouveautés.</p>
+    <a class="pp" id="pp" href="#" target="_blank" rel="noopener">Faire un don avec PayPal</a>
+  </section>
+
+  <footer>
+    Jeu amateur non officiel, sans lien avec les chaînes ni les ayants droit du jeu télévisé.<br>
+    Les dons sont facultatifs et ne donnent accès à aucun contenu supplémentaire.
+  </footer>
+</main>
+<script>
+// Lien de don PayPal : remplacez par le vôtre (paypal.me/… ou paypal.com/donate/?hosted_button_id=…)
+const PAYPAL = 'PAYPAL_LINK';
+const pp = document.getElementById('pp');
+if (PAYPAL.startsWith('http')) pp.href = PAYPAL; else pp.closest('section').style.display = 'none';
+</script>
+</body>
+</html>
