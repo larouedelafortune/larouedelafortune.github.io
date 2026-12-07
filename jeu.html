@@ -317,6 +317,9 @@ button:disabled{cursor:default}
           <option value="normal">Normale</option>
           <option value="rapide">Rapide</option>
         </select></div>
+      <div>Voix de l'animateur
+        <span style="display:flex;gap:6px;align-items:center"><select id="optHostVoice" style="min-width:140px"><option value="">Automatique</option></select>
+        <button class="linkbtn" id="btnVoiceTest" title="Écouter les voix de l'animateur et des candidats" style="padding:4px 10px;white-space:nowrap;flex:none">▶</button></span></div>
     </div>
     <div class="setupRow">
       <button class="linkbtn" id="btnRules2">Règles du jeu</button>
@@ -4715,6 +4718,7 @@ const Voice = {
     if (!('speechSynthesis' in window)) return;
     const score = v => (/natural|online|neural/i.test(v.name) ? 0 : 10) + (/^fr[-_]FR/i.test(v.lang) ? 0 : 1);
     this.list = speechSynthesis.getVoices().filter(v => /^fr/i.test(v.lang)).sort((a,b) => score(a) - score(b));
+    this.fillMenu();
   },
   // 0 = animateur, 1..3 = candidats (siège + 1). Une voix différente pour chacun quand c'est possible,
   // sinon même voix avec une hauteur différente.
@@ -4727,17 +4731,52 @@ const Voice = {
     return /(e|a|ie|ine|elle|ette|y|ès|ys)$/.test(n) || /^(camille|ines|in[eè]s|alix|agn[eè]s|ma[eë]l|lou|mireille|nour|sharon)$/.test(n);
   },
   cast(){
-    if (this.castFor === S.players && this.castN === this.list.length) return this.casting;
+    const hv = S.settings.hostVoice || '';
+    if (this.castFor === S.players && this.castN === this.list.length && this.castHV === hv) return this.casting;
     const male = this.list.filter(v => this.maleVoice(v)), female = this.list.filter(v => !this.maleVoice(v)), used = new Set();
-    // voix libre du bon genre ; s'il n'y en a plus, null (réutilisation avec une autre hauteur, même genre) ;
-    // on ne change de genre que si le système n'a aucune voix de ce genre
-    const take = (pref, other) => { const v = pref.length ? pref.find(x => !used.has(x)) : other.find(x => !used.has(x)); if (v) used.add(v); return v || null; };
-    const c = [{voice: take(male, female)}];
-    S.players.forEach((p, i) => c[i+1] = {voice: p.type === 'ai' ? (this.femaleName(p.name) ? take(female, male) : take(male, female)) : null, fem: this.femaleName(p.name)});
-    const pitches = [1.0, 1.15, 0.9, 1.3];
-    c.forEach((x, i) => { if (!x.voice){ let pool = i ? (x.fem ? female : male) : male; if (!pool.length) pool = this.list; x.voice = pool[i % Math.max(1, pool.length)] || null; x.pitch = pitches[i]; } else x.pitch = 1.0; });
-    this.castFor = S.players; this.castN = this.list.length; this.casting = c;
+    const free = pool => pool.find(v => !used.has(v)) || null;
+    const use = v => { if (v) used.add(v); return v; };
+    const ai = S.players.map(p => ({ai: p.type === 'ai', fem: this.femaleName(p.name)}));
+    const needM = ai.filter(x => x.ai && !x.fem).length;
+    // Animateur : la voix choisie dans le menu ; sinon une voix d'homme, s'il en reste assez pour les candidats masculins.
+    // Sinon les candidats choisissent d'abord et l'animateur prend une voix dont ils n'ont pas besoin
+    // (avec une seule voix d'homme sur le PC, mieux vaut un animateur à voix de femme que deux voix identiques).
+    let host = this.list.find(v => v.name === hv) || null;
+    if (!host && (male.length > needM || !male.length)) host = male[0] || this.list[0] || null;
+    use(host);
+    const c = [];
+    ai.forEach((x, i) => c[i+1] = {fem: x.fem, voice: x.ai ? use(free(x.fem ? female : male)) : null, pitch: 1.0});
+    if (!host) host = use(free(this.list)) || male[0] || this.list[0] || null;
+    c[0] = {voice: host, pitch: 1.0};
+    // Plus assez de voix : un candidat réutilise une voix (du même genre si possible) qui n'est PAS celle de
+    // l'animateur, avec une autre hauteur ; la voix de l'animateur seulement en tout dernier recours.
+    const alt = [1.0, 1.25, 0.8, 1.4];
+    ai.forEach((x, i) => { const y = c[i+1]; if (!x.ai || y.voice) return;
+      const same = (x.fem ? female : male).filter(v => v !== host), any = this.list.filter(v => v !== host);
+      y.voice = same.length ? same[i % same.length] : free(any) ? use(free(any)) : (any[i % Math.max(1, any.length)] || host);
+    });
+    // Toute voix partagée (avec l'animateur ou un candidat précédent) change de hauteur
+    ai.forEach((x, i) => { const y = c[i+1]; if (x.ai && y.voice && c.slice(0, i+1).some(z => z && z.voice === y.voice)) y.pitch = alt[i+1]; });
+    this.castFor = S.players; this.castN = this.list.length; this.castHV = hv; this.casting = c;
     return c;
+  },
+  // Menu « Voix de l'animateur » de l'écran d'accueil
+  fillMenu(){
+    const sel = $('#optHostVoice'); if (!sel) return;
+    sel.innerHTML = '<option value="">Automatique</option>' + this.list.map(v => `<option value="${esc(v.name)}">${esc(v.name.replace(/^(Microsoft|Google)\s+/,'').replace(/\s*-\s*(French|Français).*$/i,'').replace(/\s*\((Natural|Online)\)/gi,' ✦'))} (${this.maleVoice(v) ? 'homme' : 'femme'})</option>`).join('');
+    sel.value = this.list.some(v => v.name === S.settings.hostVoice) ? S.settings.hostVoice : '';
+  },
+  // Aperçu : l'animateur puis chaque candidat IA disent une phrase, avec la distribution réelle
+  async preview(){
+    if (!('speechSynthesis' in window) || !this.list.length){ alert('Aucune voix française n\'est installée dans ce navigateur.'); return; }
+    readSetup(); this.castFor = null; speechSynthesis.cancel();
+    const c = this.cast(), lines = [[0, 'Bonsoir et bienvenue sur le plateau de La Roue de la Fortune !']];
+    S.players.forEach((p, i) => { if (p.type === 'ai') lines.push([i+1, `Bonsoir, je suis ${p.name}, et je propose le R !`]); });
+    for (const [who, text] of lines){
+      const u = new SpeechSynthesisUtterance(text), x = c[who];
+      if (x.voice){ u.voice = x.voice; u.lang = x.voice.lang; } else u.lang = 'fr-FR';
+      u.pitch = x.pitch; u.rate = who === 0 ? 1.05 : 1.1; speechSynthesis.speak(u);
+    }
   },
   profile(who){
     const c = (S.players && S.players.length) ? this.cast()[who] : null;
@@ -6624,6 +6663,7 @@ function buildSetup(){
   $('#optPlayers').value = S.settings.nbPlayers === '2' ? '2' : '3'; applyPlayerCount();
   $('#optPlayers').onchange = () => { applyPlayerCount(); Remote.push(); Remote.showInfo(); };
   $('#optFormat').value = S.settings.format; $('#optFinal').value = S.settings.finalTime; $('#optAnswer').value = S.settings.answerTime; $('#optSpeed').value = S.settings.aiSpeed;
+  Voice.fillMenu(); $('#btnVoiceTest').onclick = () => Voice.preview();
 }
 // 2 ou 3 joueurs : la 3e place est masquée (ses réglages sont gardés pour la prochaine partie à 3)
 function nbPlayers(){ const el = $('#optPlayers'); return el && el.value === '2' ? 2 : 3; }
@@ -6636,7 +6676,7 @@ function readSetup(){
     return {name, type};
   });
   localStorage.setItem('rdlf_seats', JSON.stringify(seats));
-  S.settings.format = $('#optFormat').value; S.settings.finalTime = $('#optFinal').value; S.settings.answerTime = $('#optAnswer').value; S.settings.aiSpeed = $('#optSpeed').value; S.settings.nbPlayers = String(n); saveSettings();
+  S.settings.format = $('#optFormat').value; S.settings.finalTime = $('#optFinal').value; S.settings.answerTime = $('#optAnswer').value; S.settings.aiSpeed = $('#optSpeed').value; S.settings.hostVoice = $('#optHostVoice').value; S.settings.nbPlayers = String(n); saveSettings();
   S.players = seats.slice(0, n).map(s => ({name:s.name, type: s.type === 'human' ? 'human' : 'ai', diff: s.type === 'human' ? 'moyen' : s.type, bank:0, round:0, prizes:[], jackpotToken:false}));
 }
 function startGame(){
