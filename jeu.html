@@ -122,7 +122,7 @@ button:disabled{cursor:default}
 #legend .flets b{width:32px;height:38px;font-size:22px}
 
 /* ---------- Joueurs ---------- */
-#players{position:absolute;left:25px;top:786px;width:1550px;height:104px;display:flex;gap:20px}
+#players{position:absolute;left:25px;top:786px;width:1550px;height:104px;display:flex;gap:20px;z-index:35}
 .pl{flex:1;border-radius:14px;padding:6px 16px;position:relative;border:3px solid rgba(255,255,255,.35);
  box-shadow:inset 0 -20px 30px rgba(0,0,0,.25);transition:transform .2s,box-shadow .2s;overflow:hidden}
 .pl.c0{background:linear-gradient(#ff4b55,#a5101a)}
@@ -133,7 +133,14 @@ button:disabled{cursor:default}
 .pl .tp{position:absolute;right:14px;top:8px;font-size:12px;font-weight:800;padding:2px 8px;border-radius:8px;background:rgba(0,0,0,.28)}
 .pl .rd{font-size:36px;font-weight:900;line-height:1.08;font-family:"Arial Black","Segoe UI",Arial,sans-serif}
 .pl .bk{font-size:14px;font-weight:700;opacity:.95}
-.pl .bdg{position:absolute;right:14px;bottom:7px;display:flex;gap:6px}
+.pl .bdg{position:absolute;right:14px;bottom:7px;display:flex;gap:4px 6px;flex-wrap:wrap-reverse;justify-content:flex-end;max-width:58%}
+.pl .bdg span.wz.risk{opacity:.6}
+.pod.pl .bdg{position:static;max-width:none;justify-content:center;margin-top:8px}
+#players .bub{position:absolute;bottom:calc(100% + 12px);transform:translateX(-50%);background:#fff;color:#1d1640;font-size:16px;font-weight:700;line-height:1.25;padding:8px 14px;border-radius:16px;
+  width:max-content;max-width:360px;text-align:center;box-shadow:0 6px 18px #0007;z-index:60;pointer-events:none}
+#players .bub.anim{animation:bubIn .22s ease-out}
+#players .bub::after{content:"";position:absolute;left:50%;top:100%;margin-left:-9px;border:9px solid transparent;border-top-color:#fff}
+@keyframes bubIn{from{opacity:0;transform:translate(-50%,8px) scale(.9)}to{opacity:1;transform:translateX(-50%)}}
 .pl .bdg span{font-size:12px;font-weight:800;padding:2px 7px;border-radius:7px;background:#fff;color:#222}
 .pl .bdg span.jk{background:#b44dff;color:#fff}
 .buzzBtn{position:absolute;right:12px;top:32px;height:40px;padding:0 14px;border-radius:22px;border:3px solid #fff;background:#111;color:#ffd400;font-size:17px;font-weight:900;
@@ -289,7 +296,7 @@ button:disabled{cursor:default}
     <div id="resList"></div>
     <div class="setupRow">
       <button class="bigbtn" id="btnReplay">Rejouer</button>
-      <button class="linkbtn" id="btnToMenu">Changer les joueurs</button>
+      <button class="bigbtn" id="btnToMenu" style="background:linear-gradient(#8a7dff,#4b3bb8)">Retour au menu</button>
     </div>
   </div>
 
@@ -4473,14 +4480,22 @@ function updateFastBtn(){
   b.classList.toggle('hidden', !aiActive()); b.classList.toggle('on', S.fast);
   b.innerHTML = S.fast ? '▶ Vitesse normale <small>[F]</small>' : '⏩ Accélérer <small>[F]</small>';
 }
-function wait(ms){
+function wait(ms, hold=false){ // hold : garder toute la durée (suspense)
   if (TURBO < 1) return new Promise(res => { mcQueue.push(res); mc.port2.postMessage(0); }); // mode test : instantané
   ms *= TURBO;
   return new Promise(res => {
     if (ms <= 0) return res();
-    let left = ms, last = performance.now();
+    let left = ms, last = performance.now(), spoke = Voice.busy(), quiet = 0;
     // On attend aussi la fin de la réplique en cours (voix), pour que la parole ne prenne pas de retard sur le jeu.
-    const id = setInterval(() => { const now = performance.now(), f = fastNow(); if (!S.paused) left -= (now-last) * (f ? 4 : 1); last = now; if (left <= 0 && (f || !Voice.busy())){ clearInterval(id); res(); } }, 20);
+    // Et quand une réplique vient d'être dite, on enchaîne après un court silence plutôt que d'attendre toute la durée prévue
+    // (durées pensées pour la lecture à l'écran) : moins de blancs entre les phrases de l'animateur.
+    const id = setInterval(() => {
+      const now = performance.now(), f = fastNow(), dt = now - last; last = now;
+      if (!S.paused) left -= dt * (f ? 4 : 1);
+      const busy = Voice.busy(); if (busy) spoke = true;
+      quiet = (spoke && !busy && !S.paused) ? quiet + dt : 0;
+      if ((left <= 0 && (f || !busy)) || (!hold && quiet >= 160 && ms - left >= ms * 0.3)){ clearInterval(id); res(); }
+    }, 20);
   });
 }
 const aiWait = ms => wait(ms * (S.settings.aiSpeed === 'rapide' ? 0.45 : 1));
@@ -5035,8 +5050,11 @@ function renderPlayers(){
   S.players.forEach((p,i) => {
     const d = document.createElement('div');
     d.className = `pl c${i}` + (S.cur===i?' active':'') + (S.buzz && S.buzz.locked.has(i)?' locked':'') + (S.buzz && S.buzz.who===i?' buzzed':'');
-    const badges = p.prizes.map(z=>`<span class="wz" style="--c:${z.color || '#00b3a4'}" title="${esc(z.name)} — ${fmt(z.value)}">${esc(z.name.toUpperCase())}</span>`).join('') + (p.jackpotToken?'<span class="jk">JACKPOT</span>':'');
-    d.innerHTML = `<div class="nm">${esc(p.name)}</div><div class="tp">${p.type==='human'?'Humain':AI[p.diff].label}</div>
+    // Lots gagnés (définitifs) + lots de la manche en cours (encore en jeu, en transparence)
+    const wz = (z, risk) => `<span class="wz${risk ? ' risk' : ''}" style="--c:${z.color || '#00b3a4'}" title="${esc(z.full || z.name)} — ${fmt(z.value)}${risk ? ' (gagné si la manche est remportée)' : ''}">${esc(z.name.toUpperCase())}</span>`;
+    const badges = (p.won || []).map(z => wz(z, false)).join('') + p.prizes.map(z => wz(z, true)).join('') + (p.jackpotToken?'<span class="jk">JACKPOT</span>':'');
+    const P = p.persona && PERSONAS[p.persona];
+    d.innerHTML = `<div class="nm">${esc(p.name)}</div><div class="tp"${P ? ` title="${esc(P.tag)}"` : ''}>${p.type==='human'?'Humain':AI[p.diff].label}${P ? ' · ' + P.tag : ''}</div>
       <div class="rd">${fmt(p.round)}</div><div class="bk">Total : ${fmt(p.bank)}</div><div class="bdg">${badges}</div>` +
       (p.type==='human' && Remote.phonesFor(i) ? `<div class="phoneTag" title="Buzzer sur téléphone (latence ≈ ${Remote.phonesFor(i)} ms)">📱</div>` : '');
     if (S.buzz && p.type==='human' && S.buzz.eligible.includes(i) && !S.buzz.locked.has(i) && S.buzz.who === -1){
@@ -5045,6 +5063,9 @@ function renderPlayers(){
     }
     box.appendChild(d);
   });
+  // Bulles des candidats : au-dessus des cases (les cases coupent ce qui dépasse)
+  S.players.forEach((p,i) => { if (!p.bubble) return; const c = box.children[i], b = document.createElement('div');
+    b.className = p.bubbleNew ? 'bub anim' : 'bub'; p.bubbleNew = false; b.textContent = p.bubble; b.style.left = (c.offsetLeft + c.offsetWidth/2) + 'px'; box.appendChild(b); });
   updateFastBtn(); Remote.push();
 }
 
@@ -5912,6 +5933,123 @@ async function sayFact(pz){
   else if (!f && CAT_QUIPS[pz.cat] && Math.random() < 0.3){ say(pickLine('cat:' + pz.cat, CAT_QUIPS[pz.cat])); await wait(1300); }
 }
 
+/* ---------------------- Personnalités des candidats IA ----------------------
+   Chaque candidat IA reçoit un caractère au début de la partie. Ses répliques s'affichent dans une bulle
+   sur sa case et sont dites avec sa voix. Formulations neutres (aucun accord masculin/féminin). {L} = lettre. */
+const PERSONAS = {
+  fun: {tag:'🎉 Boute-en-train',
+    intro:["Bonsoir tout le monde ! Ce soir, on s'amuse !", "Coucou ! Je fais l'animation de mon club de danse, alors l'ambiance, ça me connaît !", "Bonsoir ! Toute ma famille regarde, coucou mamie !"],
+    spin:["Allez, on tourne !", "Et c'est parti !", "Youhou, tourne, tourne !", "Allez la roue, fais-moi plaisir !"],
+    letter:["Le {L} !", "Allez, un {L} !", "Un {L}, s'il vous plaît !", "Je tente le {L} !"],
+    vowel:["J'achète un {L} !", "Un petit {L}, merci !"],
+    good:["Ouiii !", "Trop bien !", "Bingo !", "Ça, c'est fait !"],
+    absent:["Oups !", "Raté… mais je garde le sourire !", "Ah zut, pas de {L} !"],
+    bankrupt:["Noooon ! Bon… on rigole quand même !", "Aïe aïe aïe ! Pas grave, on repart !", "Même pas mal !"],
+    pass:["Bon, à vous !", "Je vous laisse la main, profitez-en !"],
+    solve:["Je crois que j'ai trouvé !", "Je l'ai, je l'ai !"],
+    wrong:["Ah ben non alors !", "Oups, mauvaise pioche !"],
+    win:["Wouhou ! Merci public !", "Champagne !", "Je danse ! Je danse !"],
+    rival:["Oh non, je suis triste pour toi !", "Courage, ça va revenir !"],
+    final:["La finale ! Je n'y crois pas !", "Allez, on se fait plaisir jusqu'au bout !"]},
+  nerv: {tag:'😰 Nerfs fragiles',
+    intro:["B… bonsoir. Excusez-moi, c'est ma première fois à la télé.", "Bonsoir… J'ai les mains moites, pardon d'avance pour le buzzer.", "Bonsoir. Je suis comptable, je déteste perdre de l'argent, alors la banqueroute me terrifie."],
+    spin:["Oh là là… Bon, j'y vais.", "Pourvu que ce ne soit pas la banqueroute…", "Je ferme les yeux…", "Allez… doucement…"],
+    letter:["Euh… le {L} ?", "Je dirais… le {L}.", "Le {L}… enfin j'espère.", "Le {L}, je crois…"],
+    vowel:["Euh… j'achète un {L}, c'est bien ça ?", "Un {L}… pour être tranquille."],
+    good:["Ouf !", "Ah, quel soulagement !", "Je respire !"],
+    absent:["Je le savais…", "Oh non, j'aurais dû choisir l'autre…", "Pourquoi le {L} ? Pourquoi ?"],
+    bankrupt:["Mon pire cauchemar…", "Je vais m'évanouir.", "Je le sentais venir…"],
+    pass:["Bon… tant pis.", "Ça m'arrange presque, j'avais le trac."],
+    solve:["Je… je tente quelque chose.", "Ne vous moquez pas si c'est faux…"],
+    wrong:["J'ai honte…", "J'aurais dû me taire."],
+    win:["Je tremble encore !", "C'est vrai ? C'est vraiment à moi ?", "Mon cœur bat à cent à l'heure !"],
+    rival:["Oh, ça me fait peur pour la suite…", "Ça aurait pu être moi…"],
+    final:["La finale ?! On ne m'avait pas dit que ça arriverait si vite !", "Respirer. Respirer. D'accord."]},
+  joke: {tag:'😜 Farces et attrapes',
+    intro:["Bonsoir ! Je fais du pain : la roue, c'est comme la pâte, il faut la travailler !", "Bonsoir ! J'ai révisé tout l'alphabet, même les lettres que personne n'utilise.", "Bonsoir ! Je viens gagner une voiture, j'en ai marre de prendre le bus."],
+    spin:["Roue de la fortune, roue de l'infortune… voyons voir !", "Je tourne, donc je suis !", "Accrochez vos ceintures !", "Tourne la roue, pas la tête !"],
+    letter:["Un {L}, comme… euh, comme {L} !", "Le {L} ! Il est sous-coté, le {L}.", "Le {L}, ma lettre porte-bonheur… depuis dix secondes.", "Allez, le {L}, pour la beauté du geste."],
+    vowel:["Un {L}, et je ne rends pas la monnaie !", "J'achète un {L}, c'est les soldes ?"],
+    good:["Je suis un génie, c'est fatigant.", "Et voilà le travail !", "Applaudissez, ne vous gênez pas !"],
+    absent:["Le {L} est en vacances, apparemment.", "Pas de {L}… il a dû rater son train.", "C'était un test. Vous avez réussi."],
+    bankrupt:["Ah, la banqueroute… on se connaît bien, elle et moi.", "Bon ben je vais vendre mon vélo.", "C'est la crise !"],
+    pass:["Je passe… comme le facteur.", "Passe ! Comme au tarot."],
+    solve:["J'ai une idée ! C'est rare, profitons-en.", "Je tente, et si c'est faux, c'était de l'humour."],
+    wrong:["C'était une blague ! Si si.", "Bon, je retourne à mes croissants."],
+    win:["Le prochain café est pour moi !", "Merci, merci, je signe des autographes à la sortie !", "J'ai toujours dit que j'avais du talent !"],
+    rival:["Bienvenue au club !", "Ça arrive aux meilleurs. La preuve, ça m'arrive souvent."],
+    final:["La finale ! Maman, je passe à la télé !", "Je vais essayer de garder mon sérieux… non, impossible."]},
+  boss: {tag:'😎 Grande assurance',
+    intro:["Bonsoir. Je suis là pour gagner, autant le dire tout de suite.", "Bonsoir. Je joue aux mots croisés depuis vingt ans : cette énigme n'a qu'à bien se tenir.", "Bonsoir. Préparez le chèque."],
+    spin:["Regardez et apprenez.", "Comme d'habitude.", "Trop facile.", "Je connais cette roue par cœur."],
+    letter:["Le {L}. Évidemment.", "Le {L}, sans hésiter.", "{L}. Il y en a forcément.", "Le {L}, c'est la base."],
+    vowel:["Un {L}. Pour gagner du temps.", "J'investis dans un {L}."],
+    good:["Évidemment.", "Comme prévu.", "Je ne me trompe jamais."],
+    absent:["Bizarre. Ce tableau est mal fait.", "Une erreur stratégique. Volontaire.", "Le {L} n'a pas compris le jeu."],
+    bankrupt:["Ce n'est qu'un petit contretemps.", "Je vais tout reprendre. Tout.", "La roue est truquée !"],
+    pass:["Profitez-en, ça ne durera pas.", "Je vous laisse une chance. Une seule."],
+    solve:["Bon, on va abréger.", "J'ai la réponse depuis le début."],
+    wrong:["Le public m'a déconcentré.", "Impossible. Recomptez."],
+    win:["Facile.", "Je vous l'avais dit.", "Au suivant !"],
+    rival:["La roue est cruelle. Tant mieux pour moi.", "Dommage. Enfin, pas pour moi."],
+    final:["La finale, enfin. Ma place naturelle.", "L'enveloppe est déjà dans ma poche."]},
+  zen: {tag:'🧘 Zénitude',
+    intro:["Bonsoir. Je suis prof de yoga. Ici, je viens surtout respirer.", "Bonsoir à tous. Gagner ou perdre, c'est le même chemin.", "Bonsoir. La roue tourne, la vie aussi."],
+    spin:["Laissons faire le destin.", "La roue sait où elle va.", "Lâcher prise…", "Respirons… et tournons."],
+    letter:["Le {L}, en toute sérénité.", "Le {L}, si l'univers le veut bien.", "Le {L}. Je l'ai senti.", "Le {L}, avec bienveillance."],
+    vowel:["Un {L}, pour l'harmonie.", "Je m'offre un {L}."],
+    good:["Tout est équilibre.", "Merci, l'univers.", "Belle énergie."],
+    absent:["Ce n'est pas grave. Rien n'est grave.", "Le {L} viendra en son temps.", "Chaque erreur est une leçon."],
+    bankrupt:["L'argent n'est qu'illusion.", "Ce qui part reviendra.", "Ommm…"],
+    pass:["À chacun son tour, c'est juste.", "Je transmets l'énergie."],
+    solve:["La réponse est venue d'elle-même.", "Je vois la lumière."],
+    wrong:["L'erreur fait partie du voyage.", "Mon énergie n'était pas alignée."],
+    win:["Quelle joie paisible.", "Gratitude.", "Le bonheur se partage, merci à tous."],
+    rival:["Respire, ça va passer.", "Tout est impermanent, même la banqueroute."],
+    final:["La finale. Restons dans l'instant présent.", "Quel beau voyage jusqu'ici."]},
+  calc: {tag:'🧠 Stratégie',
+    intro:["Bonsoir. Je suis ingénieur, j'ai calculé mes chances : elles sont excellentes.", "Bonsoir. J'ai regardé trois cents émissions pour préparer mes statistiques.", "Bonsoir. En français, le E est la lettre la plus fréquente. Voilà, vous savez tout."],
+    spin:["Angle optimal… force moyenne…", "Une chance sur vingt-quatre pour chaque case.", "Calcul de trajectoire en cours.", "Statistiquement, c'est le bon moment."],
+    letter:["Le {L}. Statistiquement imparable.", "Le {L}, d'après mes calculs.", "Le {L}, fréquence élevée en français.", "Le {L}. Probabilité favorable."],
+    vowel:["Un {L} : rentabilité maximale.", "J'achète un {L}, l'investissement est justifié."],
+    good:["Conforme aux prévisions.", "Les chiffres ne mentent pas.", "Excellent rendement."],
+    absent:["Une anomalie statistique.", "Pas de {L}… je recalcule.", "Écart-type défavorable."],
+    bankrupt:["Une case sur vingt-quatre. Et c'est tombé sur moi.", "Ce n'était pas dans mon tableur.", "Remise à zéro du compteur."],
+    pass:["Simple perte de tempo.", "Rien de grave, je reste dans la moyenne."],
+    solve:["J'ai assez de données pour conclure.", "Les lettres convergent : je propose."],
+    wrong:["Erreur d'arrondi.", "Mon modèle a besoin d'être ajusté."],
+    win:["Résultat optimal.", "Mission accomplie.", "Tout s'est déroulé selon le plan."],
+    rival:["C'était statistiquement prévisible.", "La loi des probabilités est sans pitié."],
+    final:["La finale : mes calculs étaient justes.", "Il me reste à optimiser quatre lettres."]}
+};
+function assignPersonas(){
+  const keys = shuffle(Object.keys(PERSONAS));
+  S.players.forEach((p, i) => { p.persona = p.type === 'ai' ? keys[i % keys.length] : null; });
+}
+function personaLine(p, key, L){
+  const P = p && p.persona && PERSONAS[p.persona]; if (!P || !P[key]) return null;
+  return pickLine('ps:' + p.persona + ':' + key, P[key]).replace(/\{L\}/g, L || '');
+}
+// Réplique d'un candidat IA : bulle sur sa case + sa voix. chance = probabilité de parler.
+async function quip(p, key, chance=0.5, L){
+  if (!p || p.type !== 'ai' || TURBO < 1 || Math.random() > chance) return;
+  const line = personaLine(p, key, L); if (!line) return;
+  bubble(p, line);
+  Voice.speak(line, seatOf(p) + 1);
+  await wait(500 + line.length * 22);
+}
+function bubble(p, text){
+  p.bubble = text; p.bubbleNew = true; renderPlayers();
+  clearTimeout(p.bubbleT); p.bubbleT = setTimeout(() => { if (p.bubble === text){ p.bubble = null; renderPlayers(); } }, 1800 + text.length * 45);
+}
+// Un autre candidat IA réagit parfois au malheur d'un adversaire
+async function rivalReact(p, chance=0.35){
+  const others = S.players.filter(q => q !== p && q.type === 'ai');
+  if (others.length) await quip(others[Math.floor(Math.random()*others.length)], 'rival', chance);
+}
+// Ligne de lettre dite par l'IA (remplace « Le R ! »)
+const letterLine = (p, L, vowel) => personaLine(p, vowel ? 'vowel' : 'letter', L) || (vowel ? `J'achète un ${L}.` : `Le ${L} !`);
+
 /* ---------------------- IA ---------------------- */
 function aiPick(p, freqList, boost=0){
   const avail = freqList.filter(L => !S.used.has(L));
@@ -5948,14 +6086,15 @@ async function revealAndAnnounce(L){
 }
 async function consonantRound(p, seg, valuePer, flat=false){
   const L = await chooseConsonant(p, valuePer ? `${fmt(valuePer)}${flat?'':' par lettre'} !` : '');
-  say(`<b>${esc(p.name)}</b> propose le « ${L} »…`, {p, line:`Le ${L} !`});
+  say(`<b>${esc(p.name)}</b> propose le « ${L} »…`, {p, line:letterLine(p, L)});
   const n = await revealAndAnnounce(L);
-  if (!n){ Snd.wrong(); say(hl('absent', {L, n:NM(p)})); await wait(1500); return 0; }
+  if (!n){ Snd.wrong(); say(hl('absent', {L, n:NM(p)})); await wait(1500); await quip(p, 'absent', 0.45, L); return 0; }
   const gain = flat ? valuePer : valuePer*n;
   if (gain){ p.round += gain; Snd.cash(); }
   renderPlayers();
   say(foundLine(L, n) + (gain ? ` <b>+${fmt(gain)}</b>` : ''));
   await wait(1300);
+  await quip(p, 'good', n >= 2 || gain >= 2000 ? 0.4 : 0.15);
   return n;
 }
 
@@ -5967,7 +6106,7 @@ async function doSolve(p, pz){
     if (g === null) return 'cancel';
     guess = g.text; ok = g.ok;
   } else {
-    say(hl('aiSolve', {n:NM(p)})); await aiWait(1200);
+    say(hl('aiSolve', {n:NM(p)})); await wait(900); await quip(p, 'solve', 0.5); await aiWait(400);
     guess = norm(pz.text); ok = true;
   }
   say(`<b>${esc(p.name)}</b> propose : « ${esc(guess)} »`, {p, line:`Je propose : ${lower(pz.text)}.`}); await wait(1300);
@@ -6003,13 +6142,14 @@ async function playTurn(p, i, pz){
       if (p.type === 'human'){ say(`${hl('buyVowel', {n:NM(p)})} <i>(${fmt(VOWEL_COST)}) Échap pour annuler.</i>`); L = await pickLetter(allowVowel, true); if (L === null) continue; }
       else { say(`<b>${esc(p.name)}</b> achète une voyelle…`, {silent:true}); await aiWait(900); L = aiPick(p, VOW_FREQ, 0.1); await showPick(L); }
       p.round -= VOWEL_COST; renderPlayers();
-      say(`<b>${esc(p.name)}</b> achète le « ${L} »…`, {p, line:`J'achète un ${L}.`});
+      say(`<b>${esc(p.name)}</b> achète le « ${L} »…`, {p, line:letterLine(p, L, true)});
       const n = await revealAndAnnounce(L);
       if (!n){ Snd.wrong(); say(hl('absentVowel', {L})); await wait(1500); return 'next'; }
       say(foundLine(L, n)); await wait(1100); continue;
     }
     // ---- Tourner la roue ----
     say(`<b>${esc(p.name)}</b> tourne la roue…`, {silent:true});
+    if (p.type === 'ai'){ const ln = Math.random() < 0.3 && personaLine(p, 'spin'); if (ln){ bubble(p, ln); Voice.speak(ln, i + 1); } } // pendant que la roue tourne
     const seg = await Wheel.spin(act.power);
     const r = await handleSegment(p, i, seg, pz);
     if (r !== 'again') return r;
@@ -6031,10 +6171,11 @@ async function handleSegment(p, i, seg, pz){
       const lost = p.round; p.round = 0; p.prizes = []; p.jackpotToken = false; renderPlayers();
       p.br = (p.br || 0) + 1;
       const bc = {n:NM(p), g:`<b>${fmt(lost)}</b>`, ord: ORDW[p.br] || p.br + 'e'};
-      say(p.br >= 2 && Math.random() < 0.6 ? hl('bankruptAgain', bc) : !lost ? hl('bankruptEmpty', bc) : lost >= 5000 ? hl('bankruptBig', bc) : hl('bankrupt', bc)); await wait(2200); return 'next';
+      say(p.br >= 2 && Math.random() < 0.6 ? hl('bankruptAgain', bc) : !lost ? hl('bankruptEmpty', bc) : lost >= 5000 ? hl('bankruptBig', bc) : hl('bankrupt', bc)); await wait(2200);
+      await quip(p, 'bankrupt', 0.7); if (lost >= 1000) await rivalReact(p, 0.3); return 'next';
     }
     case 'pass': {
-      flash('PASSE', '#fff'); Snd.pass(); say(hl('pass', {n:NM(p)})); await wait(1800); return 'next';
+      flash('PASSE', '#fff'); Snd.pass(); say(hl('pass', {n:NM(p)})); await wait(1800); await quip(p, 'pass', 0.4); return 'next';
     }
     case 'caverne': {
       flash('CAVERNE', '#ffd65a'); Snd.jackpot(); p.round += seg.value; renderPlayers();
@@ -6078,10 +6219,10 @@ async function handleSegment(p, i, seg, pz){
       if (p.type === 'human') open = (await askChoice('CASE MYSTÈRE', body, ['Garder mes gains', 'Ouvrir la case Mystère'])) === 1;
       else { say(`<b>${esc(p.name)}</b> hésite devant la case Mystère…`, {silent:true}); await aiWait(1400); open = p.round < 2500 && Math.random() < 0.5; }
       if (!open){ say(`<b>${esc(p.name)}</b> préfère garder ses gains.`); await wait(1400); return 'again'; }
-      say(`<b>${esc(p.name)}</b> ouvre la case Mystère…`); Snd.murmur(1.6); await wait(1600); Snd.crowd('gasp', 0.8);
+      say(`<b>${esc(p.name)}</b> ouvre la case Mystère…`); Snd.murmur(1.6); await wait(1600, true); Snd.crowd('gasp', 0.8);
       if (Math.random() < 0.5){ p.round += 10000; Snd.jackpot(); flash('+10 000 €','#7fe0ff'); renderPlayers(); say(`Gagné ! <b>+10 000 €</b> pour <b>${esc(p.name)}</b> !`); await wait(2000); return 'again'; }
       p.round = 0; p.prizes = []; p.jackpotToken = false; Snd.bankrupt(); flash('BANQUEROUTE','#ff3d3d'); renderPlayers();
-      say(`Aïe ! C'était la banqueroute… <b>${esc(p.name)}</b> perd sa cagnotte.`); await wait(2200); return 'next';
+      say(`Aïe ! C'était la banqueroute… <b>${esc(p.name)}</b> perd sa cagnotte.`); await wait(2200); await quip(p, 'bankrupt', 0.8); return 'next';
     }
     case 'voyage': case 'voiture': {
       flash(seg.label, seg.type === 'voyage' ? '#7fffe9' : '#ff8fb8');
@@ -6441,7 +6582,7 @@ async function xwSolve(p){
     say(`${right.length > 1 ? capF(nb(right.length)) + ' mots trouvés' : 'Mot trouvé'} : <b>${right.map(w => w.text).join(', ')}</b> ! <b>+${fmt(gain)}</b>`); await wait(1500);
   }
   if (wrong.length || !right.length){
-    Snd.wrong(); say(right.length ? `Mais tout n'est pas juste… La main passe.` : hl('wrongSolve', {n:NM(p)})); await wait(1600); return 'wrong';
+    Snd.wrong(); say(right.length ? `Mais tout n'est pas juste… La main passe.` : hl('wrongSolve', {n:NM(p)})); await wait(1600); await quip(p, 'wrong', 0.6); return 'wrong';
   }
   return Board.allShown() ? 'ok' : 'again';
 }
@@ -6474,6 +6615,7 @@ async function crosswordRound(step, starter){
   w.prizes.forEach(z => { gain += z.value; parts.push(`${z.name.toLowerCase()} ${fmt(z.value)}`); });
   if (w.jackpotToken){ gain += S.jackpot; parts.push(`JACKPOT ${fmt(S.jackpot)}`); flash('JACKPOT !', '#e6a8ff'); Snd.jackpot(); }
   say(`${hl('roundWin', {n:NM(w)})} La grille est complète : <b>${fmt(gain)}</b> (${parts.join(' + ')}).`); await wait(3000);
+  await quip(w, 'win', 0.75); w.won = (w.won || []).concat(w.prizes);
   const others = S.players.filter(p => p !== w && p.round > 0);
   if (others.length){ say(`Et comme promis, chacun garde sa cagnotte : ${others.map(p => `${NM(p)} <b>${fmt(p.round)}</b>`).join(', ')}.`); Snd.cash(); await wait(2400); }
   w.bank += gain; others.forEach(p => p.bank += p.round);
@@ -6626,6 +6768,7 @@ async function quickRound(value, eligible, title='ÉNIGME RAPIDE', mode='rapide'
   Snd.fanfare(); renderPlayers();
   say(hl('bravo', {n:NM(w)}) + (early ? ' ' + hl('early') : '') + (value ? ` <b>+${fmt(value)}</b> et vous prenez la main pour la manche.` : ''));
   await wait(2600);
+  await quip(w, 'good', 0.35);
   await sayFact(pz);
   return winner;
 }
@@ -6661,7 +6804,10 @@ async function mainRound(step, starter){
   say(`${hl('roundWin', {n:NM(w)})} Gains de la manche : <b>${fmt(gain)}</b> (${parts.join(' + ')}).`);
   if (w.jackpotToken){ flash('JACKPOT !', '#e6a8ff'); Snd.jackpot(); }
   await wait(3200);
-  if (gift){ say(`Et le cadeau : ${gift[0]} pour ${NM(w)} !`); await flyPrize('#ff4fa0', 'CADEAU', cur); await wait(1500); }
+  await quip(w, 'win', 0.75);
+  // Les lots gagnés restent affichés dans la case du joueur jusqu'à la fin de la partie
+  w.won = (w.won || []).concat(w.prizes);
+  if (gift){ say(`Et le cadeau : ${gift[0]} pour ${NM(w)} !`); await flyPrize('#ff4fa0', 'CADEAU', cur); w.won.push({name:'CADEAU', full:gift[0], value:gift[1], color:'#ff4fa0'}); renderPlayers(); await wait(1500); }
   if (!step.double) await sayFact(pz);
   w.bank += gain;
   if (w.jackpotToken){ S.jackpot = 5000; updateJackpot(); }
@@ -6712,7 +6858,7 @@ async function expressRound(step, starter){
       say(`<b>${esc(p.name)}</b> choisit une lettre…`, {silent:true}); await aiWait(1000);
       const hc = Board.hiddenConsonants().length, hv = Board.hiddenVowels().length;
       L = (hc && (!hv || Math.random() < 0.7)) ? aiPick(p, CONS_FREQ) : aiPick(p, VOW_FREQ, 0.1);
-      say(`<b>${esc(p.name)}</b> propose le « ${L} »…`, {p, line:`Le ${L} !`});
+      say(`<b>${esc(p.name)}</b> propose le « ${L} »…`, {p, line:letterLine(p, L)});
       await showPick(L);
     }
     S.used.add(L); refreshKeyboard();
@@ -6739,7 +6885,7 @@ async function expressRound(step, starter){
   }
   const w = S.players[winner];
   Board.revealAll(); Snd.fanfare();
-  say(`${hl('bravo', {n:NM(w)})} Vous empochez <b>${fmt(w.round)}</b> dans cette manche express.`); await wait(3000);
+  say(`${hl('bravo', {n:NM(w)})} Vous empochez <b>${fmt(w.round)}</b> dans cette manche express.`); await wait(3000); await quip(w, 'win', 0.7);
   await sayFact(pz);
   w.bank += w.round; S.players.forEach(p => p.round = 0); renderPlayers();
   return winner;
@@ -6810,6 +6956,12 @@ async function finale(qod=false){
   const f = S.players[fi];
   S.cur = fi; renderPlayers(); Board.load(''); setCategory('');
   await splash('LA FINALE', `${esc(f.name)} joue pour une enveloppe pouvant contenir jusqu'à 100 000 € !`, 3000);
+  // Un humain peut jouer la finale à la place d'un candidat IA (les gains restent au nom du candidat)
+  if (f.type === 'ai' && TURBO === 1){
+    const k = await askChoice('FINALE', `<b>${esc(f.name)}</b> (IA) va en finale.<br>Voulez-vous jouer la finale à sa place ? Les gains resteront au nom de ${esc(f.name)}.`, [`Laisser jouer ${f.name}`, 'Jouer à sa place']);
+    if (k === 1){ f.realType = 'ai'; f.type = 'human'; renderPlayers(); say(`Changement de joueur ! Quelqu'un prend la place de ${NM(f)} pour la finale. Bonne chance !`); await wait(2200); }
+  }
+  await quip(f, 'final', 0.9);
   // Roue des enveloppes
   const amounts = shuffle(FINAL_AMOUNTS);
   const segs = amounts.map((a,i) => ({type:'env', amount:a, color:ENV_COLORS[i%8][0], cname:ENV_COLORS[i%8][1], text:'#111', label:''}));
@@ -6827,6 +6979,7 @@ async function finale(qod=false){
   if (won){ Snd.fanfare(); say(hl('finalWon', {n:NM(f), a:esc(norm(pz.text))})); }
   else { Snd.wrong(); say(hl('finalLost', {n:NM(f), a:esc(norm(pz.text))})); }
   await wait(2800);
+  await quip(f, won ? 'win' : 'wrong', 0.8);
   { const fc = factFor(pz); if (fc && Math.random() < 0.7){ say(`Avant d'ouvrir l'enveloppe… ${hl('factIntro')} ${pickLine('fact:' + pz.text, fc)}`); await wait(1800); } }
   Wheel.revealEnv = true; Wheel.renderFace(); Wheel.draw();
   flash(fmt(seg.amount), won ? '#3ee07a' : '#ff8080');
@@ -6851,13 +7004,16 @@ async function finale(qod=false){
       await wait(3600);
     }
   }
-  return {fi, won, amount: seg.amount, qd};
+  const fSub = !!f.realType;
+  if (f.realType){ f.type = f.realType; delete f.realType; renderPlayers(); }
+  return {fi, won, amount: seg.amount, qd, sub: fSub};
 }
 
 /* ---------------------- Partie complète ---------------------- */
 async function runGame(){
   S.gameUsed = {}; S.jackpot = 5000; updateJackpot(); S.finalLetters = null; S.toldOpts = false; S.toldPrize = false;
-  S.players.forEach(p => { p.bank = 0; p.round = 0; p.prizes = []; p.jackpotToken = false; p.br = 0; });
+  S.players.forEach(p => { p.bank = 0; p.round = 0; p.prizes = []; p.won = []; p.jackpotToken = false; p.br = 0; p.bubble = null; if (p.realType){ p.type = p.realType; delete p.realType; } });
+  assignPersonas();
   Wheel.set(WHEELS[1]); setLegend(WHEELS[1]); Board.load(''); setCategory(''); renderPlayers();
   setRoundLabel('Bienvenue !');
   Snd.crowd('applause', 1.0, 0, 4); Snd.crowd('cheer', 0.7, 0.2);
@@ -6865,6 +7021,9 @@ async function runGame(){
     say(hl('welcome', {hello: h >= 18 || h < 5 ? 'Bonsoir' : 'Bonjour', when: h >= 18 || h < 5 ? 'ce soir' : h < 12 ? 'ce matin' : 'cet après-midi',
       list: names.slice(0, -1).join(', ') + ' et ' + names[names.length-1]})); }
   await wait(2600);
+  // Les candidats IA se présentent
+  for (const p of S.players) if (p.type === 'ai'){ S.cur = seatOf(p); renderPlayers(); await quip(p, 'intro', 1); }
+  S.cur = -1; renderPlayers();
   const NP = S.players.length, all = S.players.map((p,i) => i);
   const {steps, final} = gamePlan(); let starter = Math.floor(Math.random()*NP), qWinner = -1, roundNo = 0;
   // « Nouvelles cases » : les cases spéciales qui n'étaient pas sur la roue précédente
@@ -6894,11 +7053,12 @@ function showResults(fin){
   const top = S.players[order[0]];
   const ties = order.filter(i => S.players[i].bank === top.bank);
   $('#resWinner').innerHTML = (ties.length > 1 ? `Égalité parfaite entre ${ties.map(i=>`<b>${esc(S.players[i].name)}</b>`).join(' et ')} !` : `<b>${esc(top.name)}</b> remporte la partie avec <b>${fmt(top.bank)}</b> !`) +
-    `<br><span style="font-size:20px">Finale : ${esc(S.players[fin.fi].name)} ${fin.qd === 'won' ? `a doublé son enveloppe au quitte ou double : ${fmt(fin.amount*2)}` : fin.qd === 'lost' ? `a tout perdu au quitte ou double (enveloppe de ${fmt(fin.amount)})` : fin.won ? `a gagné l'enveloppe de ${fmt(fin.amount)}` : `n'a pas trouvé (l'enveloppe contenait ${fmt(fin.amount)})`}.</span>`;
+    `<br><span style="font-size:20px">Finale : ${esc(S.players[fin.fi].name)} ${fin.qd === 'won' ? `a doublé son enveloppe au quitte ou double : ${fmt(fin.amount*2)}` : fin.qd === 'lost' ? `a tout perdu au quitte ou double (enveloppe de ${fmt(fin.amount)})` : fin.won ? `a gagné l'enveloppe de ${fmt(fin.amount)}` : `n'a pas trouvé (l'enveloppe contenait ${fmt(fin.amount)})`}${fin.sub ? ' <i>(finale jouée par un humain)</i>' : ''}.</span>`;
   const heights = [300, 240, 190];
   $('#resList').innerHTML = [order[1], order[0], order[2]].filter(i => i !== undefined).map(i => {
     const rank = order.indexOf(i), p = S.players[i];
-    return `<div class="pod pl c${i}" style="height:${heights[rank]}px"><div class="rk">${rank+1}${rank?'e':'er'}</div><div class="nm">${esc(p.name)}</div><div class="tt">${fmt(p.bank)}</div><div class="dt">${p.type==='human'?'Humain':AI[p.diff].label}</div></div>`;
+    const lots = (p.won || []).map(z => `<span class="wz" style="--c:${z.color || '#00b3a4'}" title="${esc(z.full || z.name)} — ${fmt(z.value)}">${esc(z.name.toUpperCase())}</span>`).join('');
+    return `<div class="pod pl c${i}" style="height:${heights[rank]}px"><div class="rk">${rank+1}${rank?'e':'er'}</div><div class="nm">${esc(p.name)}</div><div class="tt">${fmt(p.bank)}</div><div class="dt">${p.type==='human'?'Humain':AI[p.diff].label}</div>${lots ? `<div class="bdg">${lots}</div>` : ''}</div>`;
   }).join('');
   $('#results').classList.remove('hidden'); Snd.fanfare();
   Voice.speak(Voice.clean(ties.length > 1 ? `Égalité parfaite ! Quelle partie ! Merci à tous, et à très bientôt sur La Roue de la Fortune !` : hl('results', {n:NM(top), g:fmt(top.bank)})), 0);
@@ -7023,6 +7183,7 @@ function init(){
   $('#pauseOv').onclick = () => togglePause(false);
   $('#tMenu').onclick = async () => {
     if (!$('#setup').classList.contains('hidden')) return;
+    if (!$('#results').classList.contains('hidden')){ location.reload(); return; } // partie terminée : pas besoin de confirmer
     if (S.modalText || S.choice || S.boardInput){ toast('Terminez d\'abord l\'action en cours.'); return; }
     const was = S.paused; S.paused = true;
     const k = await askChoice('Quitter la partie ?', 'La partie en cours sera perdue.', ['Continuer la partie', 'Retour au menu']);
