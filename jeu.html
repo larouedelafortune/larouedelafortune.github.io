@@ -3,12 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>La Roue de la Fortune — jouer gratuitement</title>
-<meta name="description" content="Jouez à La Roue de la Fortune gratuitement dans le navigateur : plus de 3 400 énigmes, roue, voyelles, énigmes rapides, 1 à 3 joueurs contre l'ordinateur ou entre amis.">
+<title>Jouer à La Roue de la Fortune en ligne gratuitement — sans inscription</title>
+<meta name="description" content="Lancez une partie de La Roue de la Fortune en ligne, gratuitement et sans inscription : 3 400 énigmes, roue, voyelles, énigmes rapides, mots croisés et finale. Seul contre l'ordinateur ou de 2 à 3 joueurs, buzzers sur téléphone.">
+<meta name="theme-color" content="#1a0b3d">
 <link rel="canonical" href="https://larouedelafortune.github.io/jeu.html">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta property="og:title" content="La Roue de la Fortune — jouer gratuitement">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="La Roue de la Fortune — jeu gratuit">
+<meta property="og:title" content="Jouer à La Roue de la Fortune en ligne gratuitement">
+<meta property="og:description" content="3 400 énigmes, la roue, les voyelles, les énigmes rapides et la finale. Gratuit, sans compte, sans pub. De 1 à 3 joueurs.">
+<meta property="og:url" content="https://larouedelafortune.github.io/jeu.html">
 <meta property="og:image" content="https://larouedelafortune.github.io/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;background:#090418;font-family:"Segoe UI",Arial,Helvetica,sans-serif;color:#fff;user-select:none}
@@ -240,6 +249,7 @@ button:disabled{cursor:default}
 </style>
 </head>
 <body>
+<noscript><div style="padding:40px;font-size:22px;color:#fff">La Roue de la Fortune en ligne : ce jeu gratuit a besoin de JavaScript. <a href="./" style="color:#ffd400">Accueil</a> · <a href="regles.html" style="color:#ffd400">Règles du jeu</a></div></noscript>
 <div id="stage">
   <div id="topbar">
     <div id="miniLogo">LA ROUE DE LA FORTUNE</div>
@@ -305,6 +315,7 @@ button:disabled{cursor:default}
   <div id="setup" class="overlay">
     <a href="https://buymeacoffee.com/yo49" target="_blank" rel="noopener" title="Soutenir le jeu (Buy Me a Coffee)"
        style="position:absolute;top:12px;right:14px;padding:8px 16px;border-radius:20px;background:#ffdd00;color:#111;font-weight:800;text-decoration:none;box-shadow:0 3px 0 #a07800;z-index:2">☕ Offrir un café</a>
+    <nav id="siteLinks" style="position:absolute;top:16px;left:18px;display:none;gap:16px;font-weight:700;font-size:16px;z-index:2"><a href="./" style="color:#fff;text-decoration:none;opacity:.85">← Accueil</a><a href="regles.html" style="color:#fff;text-decoration:none;opacity:.85">Règles</a><a href="enigmes.html" style="color:#fff;text-decoration:none;opacity:.85">Énigmes</a></nav>
     <div class="logo"><div class="rays"></div><h1>LA ROUE<br>DE LA FORTUNE</h1></div>
     <div class="seats" id="seats"></div>
     <div class="opts">
@@ -7149,6 +7160,23 @@ async function openRules(){
   S.rulesOpen = false; S.paused = wasPaused;
 }
 
+// ?demo : scène de partie figée, pour la capture d'écran du site (tools\make-capture.ps1)
+function showDemo(){
+  $('#setup').classList.add('hidden');
+  S.players = [
+    {name:'Sophie', type:'ai', diff:'moyen', bank:4200, round:2350, prizes:[], won:[{name:'Voyage', value:5000, color:'#00b3a4'}], jackpotToken:false, persona:'fun', bubble:"Je crois que j'ai trouvé !"},
+    {name:'Marc', type:'ai', diff:'difficile', bank:6100, round:900, prizes:[], won:[], jackpotToken:false, persona:'calc'},
+    {name:'Julie', type:'human', diff:'moyen', bank:1500, round:3600, prizes:[], won:[], jackpotToken:true}];
+  Wheel.set(WHEELS[3]); setLegend(WHEELS[3]);
+  Board.load('METTRE LES PIEDS DANS LE PLAT'); setCategory('Expression'); setRoundLabel('Manche 3');
+  const shown = new Set(['T','S','L','E','D']);
+  Board.letterCells().forEach(c => { if (shown.has(c.ch)) Board.showCell(c); });
+  S.used = new Set([...shown, 'R', 'C']); refreshKeyboard();
+  S.jackpot = 12500; updateJackpot();
+  S.cur = 2; renderPlayers();
+  say('<b>Julie</b>, à vous ! Tournez la roue, achetez une voyelle ou proposez la solution.', {silent:true});
+  setActions({canSpin:true, canVowel:true, canSolve:true});
+}
 /* ---------------------- Mise à l'échelle ---------------------- */
 // Le plateau occupe toute la fenêtre : la place en trop (écran plus large ou plus haut que 16:9)
 // est répartie entre les marges et l'espace roue / tableau, au lieu de bandes noires.
@@ -7195,9 +7223,11 @@ function init(){
   window.addEventListener('pointerup', () => releasePower());
   $('#btnVowel').onclick = () => { if (S.action && S.action.canVowel && !S.paused) resolveAction({type:'vowel'}); };
   $('#btnSolve').onclick = () => { if (S.action && S.action.canSolve && !S.paused) resolveAction({type:'solve'}); };
+  if (/github\.io$/.test(location.hostname)) $('#siteLinks').style.display = 'flex'; // liens vers le site (pas dans le pack hors ligne)
   say('Configurez les joueurs puis lancez la partie !');
   ['input','change'].forEach(ev => $('#seats').addEventListener(ev, () => { Remote.push(); Remote.showInfo(); }));
   Remote.init();
+  if (/[?&]demo\b/.test(location.search)) showDemo(); // image de présentation du site (capture.png)
   // Vérification des énigmes
   const bad = [...PUZZLES, ...FINALS].filter(([c,t]) => !layoutPuzzle(t)).concat(DOUBLES.filter(([p]) => !layoutPuzzle(p.join(' OU '))));
   if (bad.length) console.error('Énigmes qui ne tiennent pas sur le tableau :', bad);
