@@ -213,6 +213,19 @@ button:disabled{cursor:default}
 .pod .nm{font-size:26px;font-weight:900}
 .pod .tt{font-size:34px;font-weight:900;margin-top:6px}
 .pod .dt{font-size:15px;margin-top:6px;opacity:.9}
+/* Choix des manches */
+#planBox{display:flex;gap:8px;margin-top:14px;width:1250px;align-items:flex-end}
+#planBox .pt{font-size:15px;font-weight:800;align-self:center;white-space:nowrap;margin-right:4px}
+#planBox>div{flex:1;font-size:12px;font-weight:700;color:#cbbcff;min-width:0}
+#planBox select{width:100%;font-size:14px;padding:5px 4px;border-radius:7px;border:2px solid rgba(0,0,0,.3);font-family:inherit;font-weight:700}
+#planBox select.q{background:#e9f3ff} #planBox select.f{background:#fff4c7}
+/* Mots croisés : cases du mot vertical (doré) et mots trouvés */
+.cell[data-xv]{outline:4px solid #ffc400;outline-offset:-4px}
+.cell.xwok{background:#d8ffd9;box-shadow:inset 0 0 0 2px #1d7a25}
+/* Cadeaux : la part de roue gagnée rejoint la case du joueur */
+.pl .bdg span.wz{background:var(--c);color:#fff;clip-path:polygon(0 0,100% 0,82% 100%,18% 100%);padding:2px 14px 3px;border-radius:0;text-shadow:0 1px 2px #0008}
+.flyWedge{position:fixed;z-index:200;pointer-events:none;display:flex;justify-content:center;padding-top:12%;
+ clip-path:polygon(0 0,100% 0,50% 100%);font:900 15px "Arial Black",Arial,sans-serif;color:#fff;text-shadow:0 1px 3px #000;box-shadow:inset 0 0 0 3px #0006}
 .rules h3{color:#ffe27a;margin:12px 0 4px;font-size:21px}
 .rules p,.rules li{font-size:16px;line-height:1.4}
 .rules ul{margin-left:22px}
@@ -321,6 +334,7 @@ button:disabled{cursor:default}
         <span style="display:flex;gap:6px;align-items:center"><select id="optHostVoice" style="min-width:140px"><option value="">Automatique</option></select>
         <button class="linkbtn" id="btnVoiceTest" title="Écouter les voix de l'animateur et des candidats" style="padding:4px 10px;white-space:nowrap;flex:none">▶</button></span></div>
     </div>
+    <div id="planBox"></div>
     <div class="setupRow">
       <button class="linkbtn" id="btnRules2">Règles du jeu</button>
       <button class="bigbtn" id="btnStart">Commencer la partie</button>
@@ -4853,13 +4867,23 @@ const Board = {
     for (const cell of this.cells){
       const off = (cell.r === 0 || cell.r === 3) && (cell.c === 0 || cell.c === 13);
       cell.ch = off ? null : this.grid[cell.r][cell.c];
-      cell.shown = false; cell.el.textContent = '';
+      cell.shown = false; cell.el.textContent = ''; delete cell.el.dataset.xv;
       if (off) cell.el.className = 'cell off';
       else if (!cell.ch) cell.el.className = 'cell empty';
       else if (!isLetter(cell.ch)) { cell.el.className = 'cell punct'; cell.el.textContent = cell.ch; cell.shown = true; }
       else cell.el.className = 'cell blank';
     }
   },
+  // Grille libre (mots croisés) : grid[r][c] = lettre ou null ; text = mots dans l'ordre de lecture (pour le téléphone)
+  loadGrid(grid, text){
+    this.text = text; this.grid = grid;
+    for (const cell of this.cells){
+      cell.ch = grid[cell.r][cell.c] || null; cell.shown = false; cell.el.textContent = ''; delete cell.el.dataset.xv;
+      const off = (cell.r === 0 || cell.r === 3) && (cell.c === 0 || cell.c === 13);
+      cell.el.className = off ? 'cell off' : cell.ch ? 'cell blank' : 'cell empty';
+    }
+  },
+  cell(r, c){ return this.cells[r*14 + c]; },
   letterCells(){ return this.cells.filter(c => c.ch && isLetter(c.ch)); },
   has(L){ return this.letterCells().some(c => c.ch === L); },
   countHidden(L){ return this.letterCells().filter(c => c.ch === L && !c.shown).length; },
@@ -5011,7 +5035,7 @@ function renderPlayers(){
   S.players.forEach((p,i) => {
     const d = document.createElement('div');
     d.className = `pl c${i}` + (S.cur===i?' active':'') + (S.buzz && S.buzz.locked.has(i)?' locked':'') + (S.buzz && S.buzz.who===i?' buzzed':'');
-    const badges = p.prizes.map(z=>`<span>${esc(z.name)} ${fmt(z.value)}</span>`).join('') + (p.jackpotToken?'<span class="jk">JACKPOT</span>':'');
+    const badges = p.prizes.map(z=>`<span class="wz" style="--c:${z.color || '#00b3a4'}" title="${esc(z.name)} — ${fmt(z.value)}">${esc(z.name.toUpperCase())}</span>`).join('') + (p.jackpotToken?'<span class="jk">JACKPOT</span>':'');
     d.innerHTML = `<div class="nm">${esc(p.name)}</div><div class="tp">${p.type==='human'?'Humain':AI[p.diff].label}</div>
       <div class="rd">${fmt(p.round)}</div><div class="bk">Total : ${fmt(p.bank)}</div><div class="bdg">${badges}</div>` +
       (p.type==='human' && Remote.phonesFor(i) ? `<div class="phoneTag" title="Buzzer sur téléphone (latence ≈ ${Remote.phonesFor(i)} ms)">📱</div>` : '');
@@ -5106,7 +5130,8 @@ function askText({title, body='', seconds=0, cancellable=true, onSubmit=null, ok
    Fautes de frappe tolérées : 1 case fausse dès 6 cases à remplir, 2 dès 14. */
 const answerSecs = () => parseInt(S.settings.answerTime, 10) || 30;
 const slotTolerance = n => n >= 14 ? 2 : n >= 6 ? 1 : 0;
-function askBoard({title, body='', seconds=0, cancellable=true, onSubmit=null, okLabel='Valider'}){
+// partial = liste de mots (mots croisés) : on peut ne compléter qu'un ou quelques mots ; chaque mot entièrement rempli est vérifié.
+function askBoard({title, body='', seconds=0, cancellable=true, onSubmit=null, okLabel='Valider', partial=null}){
   return new Promise(res => {
     const slots = Board.hiddenCells(), vals = slots.map(() => ''), idx = new Map(slots.map((c,i) => [c,i]));
     let cur = 0, done = false, timer = null;
@@ -5115,6 +5140,11 @@ function askBoard({title, body='', seconds=0, cancellable=true, onSubmit=null, o
     $('#modalInput').classList.add('hidden'); $('#modalTimer').classList.toggle('hidden', !seconds); $('#modalTimerBar').style.width = '100%';
     const paint = () => { slots.forEach((c,i) => { c.el.className = 'cell slot' + (i === cur ? ' cur' : ''); c.el.textContent = vals[i]; }); Remote.push(); };
     const result = () => {
+      if (partial){
+        const filled = partial.filter(w => w.cells.some(c => idx.has(c)) && w.cells.every(c => c.shown || vals[idx.get(c)]));
+        const right = filled.filter(w => w.cells.every(c => c.shown || vals[idx.get(c)] === c.ch)), wrong = filled.filter(w => !right.includes(w));
+        return {right, wrong, filled, ok: right.length > 0 && !wrong.length, cells: right.flatMap(w => w.cells), text: filled.map(w => w.cells.map(c => c.shown ? c.ch : vals[idx.get(c)]).join('')).join(', ')};
+      }
       const errors = slots.filter((c,i) => vals[i] !== c.ch).length;
       const lc = Board.letterCells(); let j = 0;
       const text = [...norm(Board.text)].map(ch => { if (!isLetter(ch)) return ch; const c = lc[j++]; return c && idx.has(c) ? vals[idx.get(c)] : ch; }).join('');
@@ -5123,12 +5153,14 @@ function askBoard({title, body='', seconds=0, cancellable=true, onSubmit=null, o
     const finish = v => {
       if (done) return; done = true; if (timer) timer.cancel(); S.boardInput = null;
       // bonne réponse : les lettres restent affichées ; mauvaise réponse / annulation / temps écoulé : on les efface
-      slots.forEach(c => { c.el.onclick = null; if (c.shown) return; if (v && v.ok) Board.showCell(c); else { c.el.className = 'cell blank'; c.el.textContent = ''; } });
+      const keep = v && v.cells ? new Set(v.cells) : null;
+      slots.forEach(c => { c.el.onclick = null; if (c.shown) return; if (v && (keep ? keep.has(c) : v.ok)) Board.showCell(c); else { c.el.className = 'cell blank'; c.el.textContent = ''; } });
       closeModal(); res(v);
     };
     const submit = () => {
       const miss = vals.findIndex(v => !v);
-      if (miss >= 0){ toast('Complétez toutes les cases vides.'); cur = miss; paint(); return; }
+      if (partial){ if (!result().filled.length){ toast('Complétez au moins un mot en entier.'); return; } }
+      else if (miss >= 0){ toast('Complétez toutes les cases vides.'); cur = miss; paint(); return; }
       const r = result();
       if (onSubmit && onSubmit(r) === 'retry'){ slots.forEach(c => c.el.classList.add('bad')); setTimeout(() => { if (!done) paint(); }, 450); return; }
       finish(r);
@@ -5165,7 +5197,7 @@ function askBoard({title, body='', seconds=0, cancellable=true, onSubmit=null, o
     paint();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     if (seconds){ timer = makeTimer(seconds, (l,t) => { $('#modalTimerBar').style.width = (l/t*100)+'%'; });
-      timer.promise.then(() => { if (!onSubmit && vals.every(v => v)) finish(result()); else finish(null); }); }
+      timer.promise.then(() => { if (!onSubmit && (partial ? result().filled.length : vals.every(v => v))) finish(result()); else finish(null); }); }
   });
 }
 function askChoice(title, body, options){
@@ -5891,6 +5923,7 @@ function aiPick(p, freqList, boost=0){
 function aiWantsSolve(p, extra=0){
   const d = AI[p.diff], hidden = Board.hiddenCells().length;
   const th = d.solve + rnd(-0.08,0.08) - extra - (p.jackpotToken ? 0.12 : 0);
+  if (S.xw) return S.xw.words.some(w => !w.found && (w.cells.filter(c => !c.shown).length <= 1 || xwRatio(w) >= th));
   return hidden <= 2 || Board.ratio() >= th;
 }
 async function aiTurnAction(p, canSpin, canVowel){
@@ -5945,6 +5978,7 @@ async function doSolve(p, pz){
 
 async function playTurn(p, i, pz){
   while (true){
+    if (S.xw) xwRefresh();
     if (Board.allShown()){ say(`Toutes les lettres sont découvertes ! L'énigme revient à <b>${esc(p.name)}</b>.`); await wait(1500); return 'win'; }
     const canSpin = Board.hiddenConsonants().length > 0;
     const canVowel = p.round >= VOWEL_COST && Board.hiddenVowels().length > 0;
@@ -5960,8 +5994,8 @@ async function playTurn(p, i, pz){
     } else act = await aiTurnAction(p, canSpin, canVowel);
 
     if (act.type === 'solve'){
-      const r = await doSolve(p, pz);
-      if (r === 'cancel') continue;
+      const r = S.xw ? await xwSolve(p) : await doSolve(p, pz);
+      if (r === 'cancel' || r === 'again') continue;
       return r === 'ok' ? 'win' : 'next';
     }
     if (act.type === 'vowel'){
@@ -6053,10 +6087,15 @@ async function handleSegment(p, i, seg, pz){
       flash(seg.label, seg.type === 'voyage' ? '#7fffe9' : '#ff8fb8');
       const n = await consonantRound(p, seg, seg.value);
       if (!n) return 'next';
-      p.prizes.push({name:seg.prize, value:seg.prizeValue}); renderPlayers(); Snd.jackpot(); Snd.crowd('cheer', 0.8);
-      // la case est retirée de la roue : on ne peut la gagner qu'une fois
+      Snd.jackpot(); Snd.crowd('cheer', 0.8);
+      // la part de roue rejoint la case du joueur ; à sa place, une somme d'argent tirée au hasard (on ne gagne chaque cadeau qu'une fois)
       const si = Wheel.segs.indexOf(seg);
-      if (si >= 0){ Wheel.segs[si] = {type:'money', value:seg.replaceBy, label:String(seg.replaceBy), color:PALETTE[si % PALETTE.length], text:'#111111'}; Wheel.renderFace(); Wheel.draw(); setLegend(Wheel.segs); }
+      if (si >= 0){
+        const vals = [...new Set(Wheel.segs.filter(s => s.type === 'money' && s.value >= 200).map(s => s.value))], v = vals.length ? vals[Math.floor(Math.random()*vals.length)] : seg.replaceBy;
+        Wheel.segs[si] = {type:'money', value:v, label:String(v), color:PALETTE[si % PALETTE.length], text:'#111111'}; Wheel.renderFace(); Wheel.draw(); setLegend(Wheel.segs);
+      }
+      await flyPrize(seg.color, seg.label, i);
+      p.prizes.push({name:seg.prize, value:seg.prizeValue, color:seg.color}); renderPlayers();
       say(`<b>${esc(p.name)}</b> remporte ${seg.type === 'voyage' ? 'un voyage' : 'une voiture'} d'une valeur de <b>${fmt(seg.prizeValue)}</b> !` + (S.toldPrize ? ' <i>(Ajouté à la cagnotte.)</i>' : ' Ce lot rejoint sa cagnotte : impossible à voler, mais perdu en cas de banqueroute, et gagné seulement si la manche est remportée.')); S.toldPrize = true; await wait(2600);
       return 'again';
     }
@@ -6301,20 +6340,215 @@ function loadScript(src){
   return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
 }
 
+/* ---------------------- Cadeaux : la part de roue s'envole vers la case du joueur ---------------------- */
+async function flyPrize(color, label, seat){
+  if (TURBO < 1) return;
+  const card = $('#players').children[seat]; if (!card) return;
+  const wr = $('#wheel').getBoundingClientRect(), cr = card.getBoundingClientRect(), k = wr.width / 1040;
+  const w = 150*k, h = 420*k, x0 = wr.left + wr.width/2 - w/2, y0 = wr.top + 22*k;
+  const el = document.createElement('div'); el.className = 'flyWedge'; el.textContent = label;
+  Object.assign(el.style, {left: x0+'px', top: y0+'px', width: w+'px', height: h+'px', background: color, fontSize: Math.max(10, 38*k)+'px'});
+  document.body.appendChild(el);
+  const dx = (cr.right - 80) - (x0 + w/2), dy = (cr.bottom - 28) - (y0 + h/2);
+  Snd.whoosh();
+  await el.animate([{transform:'translate(0,0) scale(1)'}, {transform:'translate(0,-34px) scale(1.15)', offset:.22},
+    {transform:`translate(${dx}px,${dy}px) scale(.16) rotate(-25deg)`, opacity:.85}], {duration:1400, easing:'cubic-bezier(.45,0,.3,1)'}).finished.catch(() => {});
+  el.remove(); Snd.cash();
+}
+
+/* ---------------------- Manche cadeau ---------------------- */
+const GIFTS = [['un séjour à Venise',4500],['une croisière en Méditerranée',8000],['un week-end à Rome',2500],['un voyage à New York',6000],
+  ['une semaine aux Antilles',7000],['un séjour au ski',4000],['un scooter',3500],['un vélo électrique',2000],['une cuisine équipée',9000],
+  ['un home cinéma',5000],['un voyage au Japon',9000],['un week-end à Barcelone',2000],['un séjour en Islande',6500],['une console de jeux',600]];
+
+/* ---------------------- Mots croisés ---------------------- */
+// Un mot vertical de 4 lettres (cases dorées) croise 4 mots horizontaux du même thème.
+const XW_THEMES = {
+  'Animaux': 'CHAT CHIEN LOUP OURS LION TIGRE ZÈBRE GIRAFE SINGE RENARD LAPIN LIÈVRE CHEVAL VACHE MOUTON CHÈVRE COCHON POULE CANARD DINDE CYGNE AIGLE HIBOU CORBEAU MERLE PIGEON MOINEAU PERROQUET DAUPHIN BALEINE REQUIN PHOQUE MORSE PIEUVRE CRABE HOMARD TORTUE LÉZARD SERPENT CROCODILE GRENOUILLE CRAPAUD ESCARGOT ABEILLE FOURMI GUÊPE MOUCHE PAPILLON ARAIGNÉE CASTOR MARMOTTE HÉRISSON TAUPE SOURIS HAMSTER KOALA PANDA KANGOUROU CHAMEAU LAMA BISON CERF BICHE SANGLIER BLAIREAU LOUTRE FOUINE PAON ÉLAN YACK GNOU ORQUE JAGUAR GUÉPARD',
+  'Fruits et légumes': 'POMME POIRE PÊCHE ABRICOT CERISE FRAISE FRAMBOISE MYRTILLE CASSIS GROSEILLE RAISIN PRUNE MIRABELLE FIGUE DATTE BANANE ANANAS MANGUE PAPAYE KIWI ORANGE CITRON PAMPLEMOUSSE MANDARINE CLÉMENTINE MELON PASTÈQUE GRENADE LITCHI NOIX NOISETTE AMANDE CAROTTE NAVET RADIS POIREAU OIGNON ÉCHALOTE CHOU BROCOLI ÉPINARD SALADE LAITUE ENDIVE TOMATE COURGETTE AUBERGINE POIVRON CONCOMBRE CORNICHON POTIRON CITROUILLE HARICOT LENTILLE FENOUIL CÉLERI ARTICHAUT ASPERGE BETTERAVE PATATE MAÏS POIS SOJA',
+  'Pays': 'FRANCE ESPAGNE ITALIE ALLEMAGNE BELGIQUE SUISSE PORTUGAL AUTRICHE GRÈCE IRLANDE ISLANDE NORVÈGE SUÈDE FINLANDE DANEMARK POLOGNE HONGRIE ROUMANIE CROATIE RUSSIE TURQUIE MAROC ALGÉRIE TUNISIE ÉGYPTE SÉNÉGAL MALI TOGO BÉNIN GABON CONGO KENYA NIGERIA CANADA MEXIQUE BRÉSIL ARGENTINE CHILI PÉROU COLOMBIE CUBA HAÏTI JAPON CHINE INDE IRAN IRAK OMAN LAOS NÉPAL VIETNAM THAÏLANDE AUSTRALIE MONACO MALTE CHYPRE TCHAD',
+  'Métiers': 'BOULANGER BOUCHER FLEURISTE COIFFEUR MÉDECIN DENTISTE INFIRMIER AVOCAT JUGE NOTAIRE POMPIER POLICIER GENDARME FACTEUR PLOMBIER MAÇON PEINTRE MENUISIER CHARPENTIER ÉLECTRICIEN JARDINIER FERMIER BERGER PÊCHEUR MARIN PILOTE CHAUFFEUR CUISINIER SERVEUR CHEF PÂTISSIER ACTEUR CHANTEUR MUSICIEN DANSEUR JOURNALISTE ÉCRIVAIN PROFESSEUR ARCHITECTE INGÉNIEUR VÉTÉRINAIRE PHARMACIEN BIJOUTIER HORLOGER LIBRAIRE CAISSIER VENDEUR BANQUIER COMPTABLE MAIRE GUIDE CLOWN MAGICIEN COACH ARBITRE MOINE PAPE',
+  'Sports': 'FOOTBALL RUGBY TENNIS BASKET HANDBALL VOLLEY NATATION CYCLISME ATHLÉTISME BOXE JUDO KARATÉ ESCRIME AVIRON CANOË KAYAK VOILE SURF LUGE GOLF POLO HOCKEY CURLING PATINAGE PLONGEON ESCALADE MARATHON TRIATHLON BADMINTON SQUASH PÉTANQUE BOWLING BILLARD ÉQUITATION GYMNASTIQUE LUTTE DANSE YOGA ROLLER SKATE TAEKWONDO BIATHLON',
+  'Cuisine': 'PAIN BEURRE FROMAGE JAMBON SAUCISSON PÂTE CRÊPE GAUFRE GÂTEAU TARTE QUICHE OMELETTE SOUPE POTAGE GRATIN PIZZA BURGER SALADE COUSCOUS PAELLA RISOTTO LASAGNES RAVIOLI PURÉE FRITES STEAK POULET RAGOÛT CASSOULET FONDUE RACLETTE CROISSANT BRIOCHE MADELEINE MACARON ÉCLAIR BEIGNET FLAN CRÈME YAOURT MIEL SUCRE POIVRE MOUTARDE VINAIGRE HUILE CONFITURE CHOCOLAT BONBON NOUGAT CARAMEL SORBET GLACE TOFU CAKE TAJINE',
+  'Maison': 'TABLE CHAISE FAUTEUIL CANAPÉ ARMOIRE COMMODE BUFFET ÉTAGÈRE LAMPE MIROIR TAPIS RIDEAU COUSSIN OREILLER COUETTE DRAP PLACARD FOUR FRIGO ÉVIER ROBINET BAIGNOIRE DOUCHE LAVABO TIROIR PORTE FENÊTRE VOLET ESCALIER GRENIER CAVE GARAGE CHEMINÉE RADIATEUR HORLOGE VASE CADRE TABOURET BALAI SEAU ASPIRATEUR CASSEROLE POÊLE ASSIETTE VERRE TASSE FOURCHETTE COUTEAU CUILLÈRE PLAT LOUCHE',
+  'Vêtements': 'CHEMISE PANTALON JUPE ROBE VESTE MANTEAU BLOUSON PULL GILET TRICOT SHORT JEAN CHAUSSETTE CHAUSSURE BOTTE SANDALE BASKET PANTOUFLE CHAPEAU CASQUETTE BONNET ÉCHARPE GANT CRAVATE CEINTURE BRETELLES PYJAMA PEIGNOIR MAILLOT COLLANT CAPE PONCHO ANORAK PARKA SMOKING COSTUME KIMONO SARI TOGE TUNIQUE CORSET BÉRET',
+  'Musique': 'PIANO GUITARE VIOLON VIOLONCELLE CONTREBASSE HARPE FLÛTE CLARINETTE HAUTBOIS BASSON SAXOPHONE TROMPETTE TROMBONE TUBA BATTERIE TAMBOUR CYMBALE TRIANGLE XYLOPHONE ACCORDÉON HARMONICA ORGUE BANJO UKULÉLÉ MANDOLINE CORNEMUSE LUTH LYRE OCARINA GONG MARACAS BONGO TAMBOURIN CLAVECIN SITAR DJEMBÉ',
+  'Corps humain': 'TÊTE CRÂNE CHEVEU FRONT SOURCIL PAUPIÈRE JOUE BOUCHE LÈVRE DENT LANGUE MENTON OREILLE ÉPAULE BRAS COUDE POIGNET MAIN DOIGT POUCE ONGLE POITRINE VENTRE NOMBRIL HANCHE CUISSE GENOU MOLLET CHEVILLE PIED ORTEIL TALON CŒUR POUMON FOIE ESTOMAC CERVEAU REIN MUSCLE PEAU SANG GORGE NUQUE',
+  'Villes de France': 'PARIS LYON MARSEILLE TOULOUSE NICE NANTES STRASBOURG MONTPELLIER BORDEAUX LILLE RENNES REIMS TOULON GRENOBLE DIJON ANGERS NÎMES BREST LIMOGES TOURS AMIENS METZ PERPIGNAN BESANÇON ORLÉANS ROUEN CAEN NANCY AVIGNON POITIERS CANNES ANTIBES BAYONNE ARLES COLMAR AJACCIO BASTIA ANNECY CALAIS VICHY LENS SÈTE AGEN ALBI',
+  'Transports': 'VOITURE CAMION AUTOBUS AUTOCAR TRAIN MÉTRO TRAMWAY AVION HÉLICOPTÈRE BATEAU NAVIRE VOILIER PAQUEBOT FERRY PÉNICHE BARQUE CANOT VÉLO MOTO SCOOTER TROTTINETTE TAXI FUSÉE TRACTEUR AMBULANCE CARAVANE TÉLÉPHÉRIQUE FUNICULAIRE MONTGOLFIÈRE DIRIGEABLE PLANEUR CHARIOT CALÈCHE CARROSSE TRAÎNEAU LUGE KAYAK YACHT',
+  'Nature': 'ROSE TULIPE LILAS IRIS ORCHIDÉE MARGUERITE PÂQUERETTE COQUELICOT VIOLETTE JONQUILLE MUGUET LAVANDE TOURNESOL CACTUS FOUGÈRE MOUSSE LIERRE BAMBOU CHÊNE SAPIN HÊTRE BOULEAU SAULE PEUPLIER PLATANE OLIVIER PALMIER ÉRABLE CERISIER POMMIER TILLEUL MARRONNIER ACACIA SÉQUOIA BAOBAB HOUX ORTIE TRÈFLE MENTHE THYM PERSIL BASILIC ROMARIN SAUGE'
+};
+const xwWords = theme => [...new Set(XW_THEMES[theme].split(/\s+/).map(norm).filter(w => /^[A-Z]{3,14}$/.test(w)))];
+function makeCrossword(theme){
+  const words = xwWords(theme), verts = words.filter(w => w.length === 4);
+  const range = r => (r === 0 || r === 3) ? [1, 12] : [0, 13];
+  for (let tries = 0; tries < 400 && verts.length; tries++){
+    const V = verts[Math.floor(Math.random()*verts.length)], X = 2 + Math.floor(Math.random()*10);
+    const used = new Set([V]), rows = [];
+    for (let r = 0; r < 4; r++){
+      const [lo, hi] = range(r), opts = [];
+      for (const w of words){
+        if (used.has(w) || w.length < 4 || w.length > hi - lo + 1) continue;
+        for (let k = 0; k < w.length; k++) if (w[k] === V[r]){ const s = X - k; if (s >= lo && s + w.length - 1 <= hi) opts.push({w, s}); }
+      }
+      if (!opts.length) break;
+      const good = opts.filter(o => o.w.length >= 5 && o.w.length <= 10), pool = good.length ? good : opts;
+      const o = pool[Math.floor(Math.random()*pool.length)]; used.add(o.w); rows.push(o);
+    }
+    if (rows.length === 4) return {theme, V, X, rows};
+  }
+  return null;
+}
+function loadCrossword(xw){
+  const grid = Array.from({length:4}, () => Array(14).fill(null));
+  xw.rows.forEach((o, r) => [...o.w].forEach((ch, k) => grid[r][o.s + k] = ch));
+  Board.loadGrid(grid, xw.rows.map(o => o.w).join(' '));
+  const words = xw.rows.map((o, r) => ({text:o.w, dir:'h', cells:[...o.w].map((ch, k) => Board.cell(r, o.s + k)), found:false}));
+  words.push({text:xw.V, dir:'v', cells:[0,1,2,3].map(r => Board.cell(r, xw.X)), found:false});
+  words[4].cells.forEach(c => c.el.dataset.xv = '1');
+  return words;
+}
+const xwRatio = w => w.cells.filter(c => c.shown).length / w.cells.length;
+// Mots entièrement découverts (par les lettres ou par une réponse) : surlignés en vert
+function xwRefresh(){
+  if (!S.xw) return;
+  S.xw.words.forEach(w => { if (!w.found && w.cells.every(c => c.shown)) w.found = true; });
+  S.xw.words.filter(w => w.found).forEach(w => w.cells.forEach(c => c.el.classList.add('xwok')));
+}
+async function xwSolve(p){
+  const open = S.xw.words.filter(w => !w.found);
+  let right = [], wrong = [];
+  if (p.type === 'human'){
+    say(`${NM(p)}, complétez un ou plusieurs mots dans la grille.`);
+    const g = await askBoard({title:`${esc(p.name)}, quels mots avez-vous trouvés ?`, partial: open,
+      body:`Thème : <b>${esc(S.xw.theme)}</b>. Remplissez un ou plusieurs mots <b>en entier</b> (le mot vertical est encadré en doré). Les mots incomplets ne comptent pas.`});
+    if (g === null) return 'cancel';
+    right = g.right; wrong = g.wrong;
+    say(`${NM(p)} propose : « ${esc(g.text)} »`); await wait(1100);
+  } else {
+    const d = AI[p.diff];
+    let pick = open.filter(w => w.cells.filter(c => !c.shown).length <= 1 || xwRatio(w) >= d.solve - 0.05);
+    if (!pick.length) pick = [open.slice().sort((a,b) => xwRatio(b) - xwRatio(a))[0]];
+    pick = pick.slice(0, 2);
+    say(hl('aiSolve', {n:NM(p)})); await aiWait(1100);
+    pick.forEach(w => (xwRatio(w) >= 0.45 || Math.random() < xwRatio(w) + 0.35 ? right : wrong).push(w));
+    const shown = pick.map(w => right.includes(w) ? w.text : '…').join(', ');
+    say(`${NM(p)} propose : « ${shown} »`, {p, line: right.length ? `Je propose ${right.map(w => lower(w.text)).join(' et ')} !` : "Euh… j'hésite !"}); await wait(1200);
+    right.forEach(w => w.cells.forEach(c => { if (!c.shown) Board.showCell(c); }));
+  }
+  if (right.length){
+    const gain = 500 * right.length; p.round += gain; Snd.cash(); xwRefresh(); renderPlayers();
+    say(`${right.length > 1 ? capF(nb(right.length)) + ' mots trouvés' : 'Mot trouvé'} : <b>${right.map(w => w.text).join(', ')}</b> ! <b>+${fmt(gain)}</b>`); await wait(1500);
+  }
+  if (wrong.length || !right.length){
+    Snd.wrong(); say(right.length ? `Mais tout n'est pas juste… La main passe.` : hl('wrongSolve', {n:NM(p)})); await wait(1600); return 'wrong';
+  }
+  return Board.allShown() ? 'ok' : 'again';
+}
+async function crosswordRound(step, starter){
+  let xw = null; S.gameUsed.xw = S.gameUsed.xw || [];
+  for (const th of shuffle(Object.keys(XW_THEMES))){ if (S.gameUsed.xw.includes(th)) continue; xw = makeCrossword(th); if (xw) break; }
+  if (!xw) xw = makeCrossword('Animaux');
+  S.gameUsed.xw.push(xw.theme);
+  const segs = WHEELS[step.wheel].map(s => Object.assign({}, s));
+  Wheel.set(segs); setLegend(segs);
+  S.used = new Set(); refreshKeyboard();
+  S.players.forEach(p => { p.round = 0; p.prizes = []; p.jackpotToken = false; });
+  S.xw = {theme: xw.theme, words: loadCrossword(xw)};
+  setCategory(`Mots croisés — ${xw.theme}`); setRoundLabel(`Manche ${step.label} — Mots croisés`);
+  S.cur = -1; renderPlayers();
+  let sub = `Thème : ${esc(xw.theme)}<br>4 mots horizontaux et 1 mot vertical (cases dorées). Chaque mot trouvé : +500 €.<br>Exception : ici, tout le monde garde sa cagnotte !`;
+  if (step.news) sub += `<br><span style="color:#ffe27a">Nouvelles cases sur la roue : ${step.news}</span>`;
+  await splash('MOTS CROISÉS', sub, 3400);
+  const pz = {cat: xw.theme, text: ''};
+  let cur = starter;
+  while (true){
+    const p = S.players[cur]; S.cur = cur; renderPlayers();
+    const r = await playTurn(p, cur, pz);
+    if (r === 'win') break;
+    p.jackpotToken = false; cur = (cur+1) % S.players.length; setActions(null);
+  }
+  const w = S.players[cur];
+  Board.revealAll(); xwRefresh(); Snd.fanfare(); setActions(null);
+  let gain = w.round + 1000; const parts = [`cagnotte ${fmt(w.round)}`, `grille complète 1 000 €`];
+  w.prizes.forEach(z => { gain += z.value; parts.push(`${z.name.toLowerCase()} ${fmt(z.value)}`); });
+  if (w.jackpotToken){ gain += S.jackpot; parts.push(`JACKPOT ${fmt(S.jackpot)}`); flash('JACKPOT !', '#e6a8ff'); Snd.jackpot(); }
+  say(`${hl('roundWin', {n:NM(w)})} La grille est complète : <b>${fmt(gain)}</b> (${parts.join(' + ')}).`); await wait(3000);
+  const others = S.players.filter(p => p !== w && p.round > 0);
+  if (others.length){ say(`Et comme promis, chacun garde sa cagnotte : ${others.map(p => `${NM(p)} <b>${fmt(p.round)}</b>`).join(', ')}.`); Snd.cash(); await wait(2400); }
+  w.bank += gain; others.forEach(p => p.bank += p.round);
+  if (w.jackpotToken){ S.jackpot = 5000; updateJackpot(); }
+  S.xw = null; S.players.forEach(p => { p.round = 0; p.prizes = []; p.jackpotToken = false; }); renderPlayers();
+  return cur;
+}
+
+/* ---------------------- Choix des manches ---------------------- */
+const ROUND_TYPES = {
+  q: {rapide:'Énigme rapide', degressive:'Énigme dégressive', sansvoyelles:'Sans voyelles', hasard:'Au hasard'},
+  m: {classique:'Classique', double:'Double sens', cadeau:'Manche cadeau', croises:'Mots croisés', express:'Express', hasard:'Au hasard'},
+  f: {finale:'Finale', quitte:'Finale + quitte ou double'}
+};
+const PLAN_DEFAULT = {
+  long: ['rapide','classique','rapide','double','rapide','classique','rapide','express','finale'],
+  short: ['rapide','classique','rapide','classique','rapide','express','finale']
+};
+const planKind = (i, n) => i === n-1 ? 'f' : i % 2 === 0 ? 'q' : 'm';
+function planFor(fmtK){
+  const d = PLAN_DEFAULT[fmtK], s = S.settings.plan && S.settings.plan[fmtK];
+  return d.map((x, i) => s && s[i] && ROUND_TYPES[planKind(i, d.length)][s[i]] ? s[i] : x);
+}
+function renderPlanUI(){
+  const fmtK = $('#optFormat').value === 'short' ? 'short' : 'long', plan = planFor(fmtK);
+  let q = 0, m = 0;
+  $('#planBox').innerHTML = '<div class="pt">Manches :</div>' + plan.map((v, i) => {
+    const k = planKind(i, plan.length), lab = k === 'q' ? `Rapide ${++q}` : k === 'm' ? `Manche ${++m}` : 'Finale';
+    return `<div>${lab}<select class="${k}" data-i="${i}">${Object.entries(ROUND_TYPES[k]).map(([id, t]) => `<option value="${id}"${id === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`;
+  }).join('');
+}
+function readPlanUI(){
+  const fmtK = $('#optFormat').value === 'short' ? 'short' : 'long';
+  S.settings.plan = Object.assign({}, S.settings.plan, {[fmtK]: [...$('#planBox').querySelectorAll('select')].map(s => s.value)});
+}
+function gamePlan(){
+  const fmtK = S.settings.format === 'short' ? 'short' : 'long', plan = planFor(fmtK);
+  const wheels = fmtK === 'short' ? [1, 3, 3] : [1, 2, 3, 3], values = fmtK === 'short' ? [500, 1000, 1500] : [500, 1000, 1500, 2000];
+  const pickAny = k => { const ids = Object.keys(ROUND_TYPES[k]).filter(x => x !== 'hasard'); return ids[Math.floor(Math.random()*ids.length)]; };
+  let qi = 0, mi = 0;
+  const steps = plan.slice(0, -1).map((t, i) => {
+    if (planKind(i, plan.length) === 'q') return {kind:'rapide', mode: t === 'hasard' ? pickAny('q') : t, value: values[qi++]};
+    const type = t === 'hasard' ? pickAny('m') : t; mi++;
+    return {kind:'manche', type, wheel: wheels[mi-1], label: mi, double: type === 'double'};
+  });
+  return {steps, final: plan[plan.length-1]};
+}
+
 /* ---------------------- Énigme rapide (mini-jeu de rapidité) ---------------------- */
-async function quickRound(value, eligible, title='ÉNIGME RAPIDE'){
-  const pz = pickPuzzle();
+// mode : 'rapide' (lettres une à une), 'degressive' (la prime baisse à chaque lettre), 'sansvoyelles' (consonnes affichées, voyelles une à une)
+async function quickRound(value, eligible, title='ÉNIGME RAPIDE', mode='rapide'){
+  if (!value) mode = 'rapide';
+  let pz = pickPuzzle();
+  if (mode === 'sansvoyelles') for (let t = 0; t < 30 && [...norm(pz.text)].filter(isVowel).length < 4; t++) pz = pickPuzzle();
   S.used = new Set(); refreshKeyboard(); S.cur = -1;
   Board.load(pz.text); setCategory(pz.cat);
   S.players.forEach(p => p.round = 0); renderPlayers();
-  await splash(title, value ? `${fmt(value)} à gagner — les lettres apparaissent une à une, buzzez dès que vous avez trouvé !` : 'Départage pour la finale !');
+  const dStart = value * 3, dMin = Math.round(value / 2);
+  if (mode === 'degressive'){ title = 'ÉNIGME DÉGRESSIVE'; await splash(title, `La prime part de <b>${fmt(dStart)}</b> et baisse à chaque lettre (jusqu'à ${fmt(dMin)}) : plus vous buzzez tôt, plus vous gagnez !`, 3000); }
+  else if (mode === 'sansvoyelles'){ title = 'SANS VOYELLES'; await splash(title, `<b>${fmt(value)}</b> à gagner — seules les consonnes sont affichées, les voyelles arrivent une à une !`, 3000); }
+  else await splash(title, value ? `${fmt(value)} à gagner — les lettres apparaissent une à une, buzzez dès que vous avez trouvé !` : 'Départage pour la finale !');
   const humans = eligible.filter(i => S.players[i].type === 'human');
   const keysTxt = humans.map(i => `<b>${esc(S.players[i].name)}</b> = ${buzzKeyName(i)}`).join(', ');
   say(hl('quickIntro', {cat:`<b>${esc(pz.cat)}</b>`}) + ' ' + (humans.length === 1 ? `<i><b>${esc(S.players[humans[0]].name)}</b> : buzzez avec <b>Espace</b> ou le bouton BUZZ.</i>`
     : humans.length > 1 ? `<i>Buzz : ${keysTxt}. Ou buzzer commun (${humanSeats().length === 2 ? 'Espace / ' : ''}bouton BUZZ) puis choix du joueur.</i>`
     : 'Les joueurs IA sont aux buzzers !'));
   $('#btnBuzz').textContent = humanSeats().length === 3 ? 'BUZZ !' : 'BUZZ ! [Espace]';
+  if (mode === 'sansvoyelles'){ Board.hiddenCells().filter(c => !isVowel(c.ch)).forEach(c => Board.showCell(c)); Snd.ding(); }
   const order = shuffle(Board.hiddenCells());
+  let k = 0;
+  // valeur dégressive : de 3× à ½ de la prime, par paliers de 50 €
+  const curVal = () => mode !== 'degressive' ? value : Math.max(dMin, Math.round((dStart - (dStart - dMin) * k / Math.max(1, order.length)) / 50) * 50);
+  const showMode = () => { if (mode === 'degressive') setLegendText(`<span style="background:#ffd400;color:#000">DÉGRESSIVE</span>Prime actuelle : <b style="font-size:26px;color:#ffe27a">${fmt(curVal())}</b>`);
+    else if (mode === 'sansvoyelles') setLegendText('<span style="background:#7fe0ff;color:#000">SANS VOYELLES</span>Les consonnes sont en place : les voyelles apparaissent une à une.'); };
+  showMode();
   // who : -1 = personne, -2 = buzzer commun pressé (on demande qui répond), >= 0 = joueur qui répond
   S.buzz = { eligible, locked: new Set(), who: -1, answering:false, pending:[], timer:null,
     free(){ return this.eligible.filter(i => S.players[i].type === 'human' && !this.locked.has(i)); },
@@ -6342,7 +6576,8 @@ async function quickRound(value, eligible, title='ÉNIGME RAPIDE'){
   const showBuzz = () => buzzBtn.classList.toggle('hidden', !(S.buzz && S.buzz.who === -1 && S.buzz.free().length));
   renderPlayers(); showBuzz();
   await wait(1500);
-  let k = 0, grace = 0, winner = -1, early = false;
+  let grace = 0, winner = -1, early = false;
+  const aiRatio = () => mode === 'sansvoyelles' ? 0.3 + 0.7 * k / Math.max(1, order.length) : Board.ratio();
   while (true){
     for (let t=0; t<12 && S.buzz.who === -1; t++) await wait(100); // une lettre toutes les 1,2 s (≈1,5 s à l'émission)
     while (S.buzz.who === -1 && S.buzz.pending.length) await new Promise(r => setTimeout(r, 15)); // arbitrage de latence en cours
@@ -6354,7 +6589,7 @@ async function quickRound(value, eligible, title='ÉNIGME RAPIDE'){
       S.buzz.who = f[c];
     }
     if (S.buzz.who === -1){
-      const ratio = Board.ratio();
+      const ratio = aiRatio();
       for (const j of shuffle(eligible)){
         const p = S.players[j]; if (p.type !== 'ai' || S.buzz.locked.has(j)) continue;
         const d = AI[p.diff]; const pr = ratio >= d.buzzMin ? d.buzzK*(0.4+ratio) + (k >= order.length ? 0.25 : 0) : 0;
@@ -6374,13 +6609,13 @@ async function quickRound(value, eligible, title='ÉNIGME RAPIDE'){
         ok = Math.random() >= AI[p.diff].miss;
         say(`<b>${esc(p.name)}</b> propose : « ${ok ? esc(norm(pz.text)) : '…'} »`, {p, line: ok ? `${lower(pz.text)} !` : `Euh… je ne sais plus !`}); await wait(1000);
       }
-      if (ok){ winner = j; early = Board.ratio() < 0.5; break; }
+      if (ok){ winner = j; early = aiRatio() < 0.5; if (mode === 'degressive') value = curVal(); break; }
       Snd.wrong(); say(hl('buzzWrong', {n:NM(p)}) + ` <i>${esc(p.name)} ne peut plus buzzer.</i>`);
       S.buzz.locked.add(j); S.buzz.who = -1; S.buzz.answering = false; renderPlayers(); showBuzz(); await wait(1500);
       if (eligible.every(e => S.buzz.locked.has(e))) break;
       continue;
     }
-    if (k < order.length){ Board.showCell(order[k++]); Snd.softTick(); }
+    if (k < order.length){ Board.showCell(order[k++]); Snd.softTick(); showMode(); }
     else if (++grace > 8) break;
   }
   if (S.buzz.timer) clearTimeout(S.buzz.timer);
@@ -6402,11 +6637,13 @@ async function mainRound(step, starter){
   Wheel.set(segs); setLegend(segs);
   S.used = new Set(); refreshKeyboard();
   S.players.forEach(p => { p.round = 0; p.prizes = []; p.jackpotToken = false; });
-  Board.load(pz.text); setCategory(pz.cat); setRoundLabel(`Manche ${step.label}` + (step.double ? ' — Double sens' : ''));
+  const gift = step.type === 'cadeau' ? GIFTS[Math.floor(Math.random()*GIFTS.length)] : null;
+  Board.load(pz.text); setCategory(pz.cat); setRoundLabel(`Manche ${step.label}` + (step.double ? ' — Double sens' : gift ? ' — Cadeau' : ''));
   S.cur = -1; renderPlayers();
   let sub = step.double ? 'Énigme à double sens : trouvez l\'énigme, puis le mot caché pour un bonus de 500 € !' : `Thème : ${esc(pz.cat)}`;
+  if (gift) sub += `<br><span style="color:#ff9fd0">🎁 Manche cadeau : celui ou celle qui résout l'énigme gagne aussi <b>${gift[0]}</b> (${fmt(gift[1])}) !</span>`;
   if (step.news) sub += `<br><span style="color:#ffe27a">Nouvelles cases sur la roue : ${step.news}</span>`;
-  await splash(`MANCHE ${step.label}`, sub, 2800);
+  await splash(gift ? 'MANCHE CADEAU' : `MANCHE ${step.label}`, sub, gift ? 3400 : 2800);
   let cur = starter;
   while (true){
     const p = S.players[cur]; S.cur = cur; renderPlayers();
@@ -6420,9 +6657,11 @@ async function mainRound(step, starter){
   let gain = w.round; const parts = [`cagnotte ${fmt(w.round)}`];
   w.prizes.forEach(z => { gain += z.value; parts.push(`${z.name.toLowerCase()} ${fmt(z.value)}`); });
   if (w.jackpotToken){ gain += S.jackpot; parts.push(`JACKPOT ${fmt(S.jackpot)}`); }
+  if (gift){ gain += gift[1]; parts.push(`cadeau ${fmt(gift[1])}`); }
   say(`${hl('roundWin', {n:NM(w)})} Gains de la manche : <b>${fmt(gain)}</b> (${parts.join(' + ')}).`);
   if (w.jackpotToken){ flash('JACKPOT !', '#e6a8ff'); Snd.jackpot(); }
   await wait(3200);
+  if (gift){ say(`Et le cadeau : ${gift[0]} pour ${NM(w)} !`); await flyPrize('#ff4fa0', 'CADEAU', cur); await wait(1500); }
   if (!step.double) await sayFact(pz);
   w.bank += gain;
   if (w.jackpotToken){ S.jackpot = 5000; updateJackpot(); }
@@ -6507,37 +6746,11 @@ async function expressRound(step, starter){
 }
 
 /* ---------------------- Finale ---------------------- */
-async function finale(){
-  setRoundLabel('La Finale');
-  // Qui va en finale ?
-  let best = Math.max(...S.players.map(p => p.bank));
-  let tied = S.players.map((p,i)=>i).filter(i => S.players[i].bank === best);
-  let fi = tied[0];
-  if (tied.length > 1){
-    say(`Égalité en tête ! Une énigme rapide de départage va désigner le finaliste.`); await wait(2200);
-    fi = -1;
-    for (let t = 0; t < 3 && fi < 0; t++) fi = await quickRound(0, tied, 'DÉPARTAGE');
-    if (fi < 0) fi = tied[Math.floor(Math.random()*tied.length)];
-  }
-  const f = S.players[fi];
-  S.cur = fi; renderPlayers(); Board.load(''); setCategory('');
-  await splash('LA FINALE', `${esc(f.name)} joue pour une enveloppe pouvant contenir jusqu'à 100 000 € !`, 3000);
-  // Roue des enveloppes
-  const amounts = shuffle(FINAL_AMOUNTS);
-  const segs = amounts.map((a,i) => ({type:'env', amount:a, color:ENV_COLORS[i%8][0], cname:ENV_COLORS[i%8][1], text:'#111', label:''}));
-  Wheel.set(segs);
-  setLegendText('<span style="background:#fff;color:#111">FINALE</span>La roue désigne une enveloppe au montant secret (de 3 000 € à 100 000 €). Lettres R, S, T, L, N, E offertes, puis 3 consonnes et 1 voyelle au choix.');
-  let act;
-  if (f.type === 'human'){ say(`<b>${esc(f.name)}</b>, tournez la roue de la finale pour choisir votre enveloppe !`); act = await waitAction({canSpin:true, canVowel:false, canSolve:false}); }
-  else { say(`<b>${esc(f.name)}</b> tourne la roue de la finale…`, {silent:true}); await aiWait(1300); act = {power:rnd(0.3,1)}; }
-  const seg = await Wheel.spin(act.power);
-  const segIdx = Wheel.indexAt(); Wheel.setHighlight(segIdx);
-  flash('ENVELOPPE ' + seg.cname.toUpperCase(), seg.color);
-  say(`Ce sera l'enveloppe <b>${seg.cname}</b> ! Son montant reste secret jusqu'à la fin.`); await wait(2400);
-  // Énigme finale
+/* Une énigme de finale : R S T L N E offertes, 3 consonnes + 1 voyelle au choix, temps limité. */
+async function finalPuzzle(f, intro){
   const pz = pickFinal();
   S.used = new Set(); refreshKeyboard(); Board.load(pz.text); setCategory(pz.cat);
-  say(`Voici l'énigme finale — thème <b>${esc(pz.cat)}</b>. On dévoile les lettres R, S, T, L, N et E…`); await wait(1800);
+  say(`${intro} — thème <b>${esc(pz.cat)}</b>. On dévoile les lettres R, S, T, L, N et E…`); await wait(1800);
   S.finalLetters = {given: ['R','S','T','L','N','E'], chosen: []};
   const showLetters = () => setLegendText(finalLettersHTML());
   showLetters();
@@ -6579,6 +6792,38 @@ async function finale(){
     if (won) say(`<b>${esc(f.name)}</b> propose : « ${esc(norm(pz.text))} »`, {p:f, line:`${lower(pz.text)} !`}); await wait(1200);
   }
   Board.revealAll();
+  return {won, pz};
+}
+
+async function finale(qod=false){
+  setRoundLabel('La Finale');
+  // Qui va en finale ?
+  let best = Math.max(...S.players.map(p => p.bank));
+  let tied = S.players.map((p,i)=>i).filter(i => S.players[i].bank === best);
+  let fi = tied[0];
+  if (tied.length > 1){
+    say(`Égalité en tête ! Une énigme rapide de départage va désigner le finaliste.`); await wait(2200);
+    fi = -1;
+    for (let t = 0; t < 3 && fi < 0; t++) fi = await quickRound(0, tied, 'DÉPARTAGE');
+    if (fi < 0) fi = tied[Math.floor(Math.random()*tied.length)];
+  }
+  const f = S.players[fi];
+  S.cur = fi; renderPlayers(); Board.load(''); setCategory('');
+  await splash('LA FINALE', `${esc(f.name)} joue pour une enveloppe pouvant contenir jusqu'à 100 000 € !`, 3000);
+  // Roue des enveloppes
+  const amounts = shuffle(FINAL_AMOUNTS);
+  const segs = amounts.map((a,i) => ({type:'env', amount:a, color:ENV_COLORS[i%8][0], cname:ENV_COLORS[i%8][1], text:'#111', label:''}));
+  Wheel.set(segs);
+  setLegendText('<span style="background:#fff;color:#111">FINALE</span>La roue désigne une enveloppe au montant secret (de 3 000 € à 100 000 €). Lettres R, S, T, L, N, E offertes, puis 3 consonnes et 1 voyelle au choix.');
+  let act;
+  if (f.type === 'human'){ say(`<b>${esc(f.name)}</b>, tournez la roue de la finale pour choisir votre enveloppe !`); act = await waitAction({canSpin:true, canVowel:false, canSolve:false}); }
+  else { say(`<b>${esc(f.name)}</b> tourne la roue de la finale…`, {silent:true}); await aiWait(1300); act = {power:rnd(0.3,1)}; }
+  const seg = await Wheel.spin(act.power);
+  const segIdx = Wheel.indexAt(); Wheel.setHighlight(segIdx);
+  flash('ENVELOPPE ' + seg.cname.toUpperCase(), seg.color);
+  say(`Ce sera l'enveloppe <b>${seg.cname}</b> ! Son montant reste secret jusqu'à la fin.`); await wait(2400);
+  // Énigme finale
+  const {won, pz} = await finalPuzzle(f, "Voici l'énigme finale");
   if (won){ Snd.fanfare(); say(hl('finalWon', {n:NM(f), a:esc(norm(pz.text))})); }
   else { Snd.wrong(); say(hl('finalLost', {n:NM(f), a:esc(norm(pz.text))})); }
   await wait(2800);
@@ -6588,23 +6833,28 @@ async function finale(){
   if (won){ f.bank += seg.amount; Snd.jackpot(); renderPlayers(); say(`L'enveloppe ${seg.cname} contenait <b>${fmt(seg.amount)}</b> ! Ils sont pour vous, <b>${esc(f.name)}</b> !` + (seg.amount >= 100000 ? ' Le gros lot ! Incroyable !' : seg.amount <= 5000 ? " C'est toujours ça de pris !" : seg.amount >= 30000 ? ' Quelle soirée !' : '')); }
   else say(`L'enveloppe ${seg.cname} contenait <b>${fmt(seg.amount)}</b>…` + (seg.amount >= 100000 ? " Le gros lot… On n'en parlera plus jamais." : seg.amount <= 5000 ? " Petite consolation : ce n'était pas le gros lot !" : ' Dommage !'));
   await wait(3800);
-  return {fi, won, amount: seg.amount};
+  let qd = '';
+  if (won && qod){
+    const amt = seg.amount, body = `Vous avez gagné <b>${fmt(amt)}</b>. Une deuxième énigme de finale pour les doubler (<b>${fmt(amt*2)}</b> au total)… ou tout perdre !`;
+    let go;
+    if (f.type === 'human') go = (await askChoice('QUITTE OU DOUBLE ?', body, [`Garder ${fmt(amt)}`, 'Quitte ou double !'])) === 1;
+    else { say(`${NM(f)} réfléchit : quitte ou double ?`); await aiWait(1800); go = amt <= 15000 && Math.random() < 0.55; }
+    if (!go){ qd = 'kept'; say(`${NM(f)} garde ses ${fmt(amt)}. La sagesse a parlé !`); await wait(2200); }
+    else {
+      setRoundLabel('Quitte ou double'); Snd.murmur(1.6); Snd.crowd('gasp', 0.8);
+      say(`Quitte ou double ! ${NM(f)} remet ${fmt(amt)} en jeu !`); await wait(2400);
+      const r2 = await finalPuzzle(f, `Voici l'énigme du quitte ou double`);
+      if (r2.won){ qd = 'won'; f.bank += amt; Snd.fanfare(); Snd.jackpot(); flash('× 2 !', '#3ee07a'); renderPlayers();
+        say(`DOUBLÉ ! C'était bien « ${esc(norm(r2.pz.text))} ». ${NM(f)} repart avec <b>${fmt(amt*2)}</b> !`); }
+      else { qd = 'lost'; f.bank -= amt; Snd.bankrupt(); flash('PERDU', '#ff8080'); renderPlayers();
+        say(`Perdu… C'était « ${esc(norm(r2.pz.text))} ». ${NM(f)} rend les ${fmt(amt)} de l'enveloppe.`); }
+      await wait(3600);
+    }
+  }
+  return {fi, won, amount: seg.amount, qd};
 }
 
 /* ---------------------- Partie complète ---------------------- */
-function gamePlan(){
-  if (S.settings.format === 'short') return [
-    {kind:'rapide', value:500}, {kind:'manche', wheel:1, label:1},
-    {kind:'rapide', value:1000}, {kind:'manche', wheel:3, label:2, news:'HOLD-UP, JACKPOT, MYSTÈRE, VOYAGE et VOITURE'},
-    {kind:'rapide', value:1500}, {kind:'express', label:3}
-  ];
-  return [
-    {kind:'rapide', value:500}, {kind:'manche', wheel:1, label:1},
-    {kind:'rapide', value:1000}, {kind:'manche', wheel:2, label:2, double:true, news:'HOLD-UP et 10 000 €'},
-    {kind:'rapide', value:1500}, {kind:'manche', wheel:3, label:3, news:'JACKPOT, MYSTÈRE, VOYAGE et VOITURE'},
-    {kind:'rapide', value:2000}, {kind:'express', label:4}
-  ];
-}
 async function runGame(){
   S.gameUsed = {}; S.jackpot = 5000; updateJackpot(); S.finalLetters = null; S.toldOpts = false; S.toldPrize = false;
   S.players.forEach(p => { p.bank = 0; p.round = 0; p.prizes = []; p.jackpotToken = false; p.br = 0; });
@@ -6616,21 +6866,26 @@ async function runGame(){
       list: names.slice(0, -1).join(', ') + ' et ' + names[names.length-1]})); }
   await wait(2600);
   const NP = S.players.length, all = S.players.map((p,i) => i);
-  const plan = gamePlan(); let starter = Math.floor(Math.random()*NP), qWinner = -1, roundNo = 0;
-  for (const step of plan){
+  const {steps, final} = gamePlan(); let starter = Math.floor(Math.random()*NP), qWinner = -1, roundNo = 0;
+  // « Nouvelles cases » : les cases spéciales qui n'étaient pas sur la roue précédente
+  let seen = new Set(WHEELS[1].map(s => s.type));
+  steps.forEach(st => { if (st.kind !== 'manche' || st.type === 'express') return;
+    const news = [...new Set(WHEELS[st.wheel].map(s => s.type))].filter(ty => LEGEND[ty] && !seen.has(ty));
+    if (news.length) st.news = news.map(ty => LEGEND[ty][0]).join(', ').replace(/, ([^,]*)$/, ' et $1');
+    WHEELS[st.wheel].forEach(s => seen.add(s.type)); });
+  for (let si = 0; si < steps.length; si++){
+    const step = steps[si];
     if (step.kind === 'rapide'){
-      roundNo++; setRoundLabel(`Énigme rapide ${roundNo}`);
-      Wheel.set(WHEELS[plan[plan.indexOf(step)+1].wheel || 'express']);
-      qWinner = await quickRound(step.value, all);
+      roundNo++; setRoundLabel(`Énigme rapide ${roundNo}` + (step.mode === 'degressive' ? ' — Dégressive' : step.mode === 'sansvoyelles' ? ' — Sans voyelles' : ''));
+      const nx = steps[si+1]; Wheel.set(nx && nx.type !== 'express' ? WHEELS[nx.wheel] : WHEELS.express);
+      qWinner = await quickRound(step.value, all, undefined, step.mode);
       starter = qWinner >= 0 ? qWinner : (starter+1) % NP;
-    } else if (step.kind === 'manche'){
-      await mainRound(step, starter);
-    } else {
-      await expressRound(step, starter);
-    }
+    } else if (step.type === 'express') await expressRound(step, starter);
+    else if (step.type === 'croises') await crosswordRound(step, starter);
+    else await mainRound(step, starter);
   }
   S.cur = -1; renderPlayers();
-  const fin = await finale();
+  const fin = await finale(final === 'quitte');
   showResults(fin);
 }
 function showResults(fin){
@@ -6639,7 +6894,7 @@ function showResults(fin){
   const top = S.players[order[0]];
   const ties = order.filter(i => S.players[i].bank === top.bank);
   $('#resWinner').innerHTML = (ties.length > 1 ? `Égalité parfaite entre ${ties.map(i=>`<b>${esc(S.players[i].name)}</b>`).join(' et ')} !` : `<b>${esc(top.name)}</b> remporte la partie avec <b>${fmt(top.bank)}</b> !`) +
-    `<br><span style="font-size:20px">Finale : ${esc(S.players[fin.fi].name)} ${fin.won ? `a gagné l'enveloppe de ${fmt(fin.amount)}` : `n'a pas trouvé (l'enveloppe contenait ${fmt(fin.amount)})`}.</span>`;
+    `<br><span style="font-size:20px">Finale : ${esc(S.players[fin.fi].name)} ${fin.qd === 'won' ? `a doublé son enveloppe au quitte ou double : ${fmt(fin.amount*2)}` : fin.qd === 'lost' ? `a tout perdu au quitte ou double (enveloppe de ${fmt(fin.amount)})` : fin.won ? `a gagné l'enveloppe de ${fmt(fin.amount)}` : `n'a pas trouvé (l'enveloppe contenait ${fmt(fin.amount)})`}.</span>`;
   const heights = [300, 240, 190];
   $('#resList').innerHTML = [order[1], order[0], order[2]].filter(i => i !== undefined).map(i => {
     const rank = order.indexOf(i), p = S.players[i];
@@ -6664,6 +6919,8 @@ function buildSetup(){
   $('#optPlayers').onchange = () => { applyPlayerCount(); Remote.push(); Remote.showInfo(); };
   $('#optFormat').value = S.settings.format; $('#optFinal').value = S.settings.finalTime; $('#optAnswer').value = S.settings.answerTime; $('#optSpeed').value = S.settings.aiSpeed;
   Voice.fillMenu(); $('#btnVoiceTest').onclick = () => Voice.preview();
+  renderPlanUI(); $('#optFormat').onchange = () => renderPlanUI();
+  $('#planBox').onchange = () => { readPlanUI(); saveSettings(); };
 }
 // 2 ou 3 joueurs : la 3e place est masquée (ses réglages sont gardés pour la prochaine partie à 3)
 function nbPlayers(){ const el = $('#optPlayers'); return el && el.value === '2' ? 2 : 3; }
@@ -6676,7 +6933,7 @@ function readSetup(){
     return {name, type};
   });
   localStorage.setItem('rdlf_seats', JSON.stringify(seats));
-  S.settings.format = $('#optFormat').value; S.settings.finalTime = $('#optFinal').value; S.settings.answerTime = $('#optAnswer').value; S.settings.aiSpeed = $('#optSpeed').value; S.settings.hostVoice = $('#optHostVoice').value; S.settings.nbPlayers = String(n); saveSettings();
+  S.settings.format = $('#optFormat').value; S.settings.finalTime = $('#optFinal').value; S.settings.answerTime = $('#optAnswer').value; S.settings.aiSpeed = $('#optSpeed').value; S.settings.hostVoice = $('#optHostVoice').value; S.settings.nbPlayers = String(n); readPlanUI(); saveSettings();
   S.players = seats.slice(0, n).map(s => ({name:s.name, type: s.type === 'human' ? 'human' : 'ai', diff: s.type === 'human' ? 'moyen' : s.type, bank:0, round:0, prizes:[], jackpotToken:false}));
 }
 function startGame(){
@@ -6697,9 +6954,14 @@ const RULES_HTML = `<div class="rules">
 <h3>Déroulement</h3><ul>
 <li><b>Énigme rapide</b> (avant chaque manche) : les lettres apparaissent une à une. Buzzers : 1 humain = <kbd>Espace</kbd> ; 2 humains = <kbd>Ctrl gauche</kbd> et <kbd>0</kbd> du pavé numérique (ou <kbd>Espace</kbd> / bouton BUZZ puis choix du joueur) ; 3 humains = <kbd>Ctrl gauche</kbd>, <kbd>Espace</kbd> et <kbd>0</kbd> du pavé (ou bouton BUZZ puis choix). Les touches <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> marchent aussi. <b>📱 Téléphones</b> : lancez « Buzzers téléphone.bat », scannez le QR code du menu de départ avec chaque téléphone et choisissez votre joueur ; la latence est compensée (c'est l'appui le plus ancien qui gagne, pas le premier message arrivé). Après un buzz, la réponse se tape sur le téléphone (« Taper la réponse », puis VALIDER) ou sur le PC ; « Passer son tour » abandonne la réponse. Quand c'est votre tour de tourner la roue, le bouton du téléphone devient SPIN : maintenez pour doser la force, relâchez pour lancer. On complète ensuite l'énigme dans le tableau. Mauvaise réponse = plus le droit de buzzer. Le gagnant empoche la prime et commence la manche.</li>
 <li><b>Manches</b> : tournez la roue et proposez une consonne (gain = case × nombre de lettres), achetez une voyelle (250 €) ou proposez la solution. Une lettre absente ou une mauvaise réponse fait passer la main. Seul le joueur qui résout l'énigme garde la cagnotte de la manche.</li>
-<li><b>Manche 2 – Double sens</b> : après l'énigme, trouvez le mot qui se place devant les deux expressions (+500 €).</li>
+<li><b>Choix des manches</b> : sur l'écran de départ, la ligne « Manches » permet de choisir le type de chaque énigme rapide, de chaque manche et de la finale (ou « Au hasard »).</li>
+<li><b>Énigme dégressive</b> : énigme rapide dont la prime baisse à chaque lettre affichée (de 3× à la moitié de la prime) : buzzer tôt rapporte plus.</li>
+<li><b>Sans voyelles</b> : énigme rapide où toutes les consonnes sont affichées d'emblée ; les voyelles apparaissent une à une.</li>
+<li><b>Double sens</b> : après l'énigme, trouvez le mot qui se place devant les deux expressions (+500 €).</li>
+<li><b>Manche cadeau</b> : manche classique où le gagnant remporte aussi un cadeau annoncé au départ (voyage, scooter…).</li>
+<li><b>Mots croisés</b> : un mot vertical (cases dorées) croise 4 mots horizontaux du même thème. On joue avec la roue comme d'habitude ; « Proposer la solution » permet de compléter un ou plusieurs mots entiers (+500 € par mot, et on garde la main si tout est juste). Celui ou celle qui termine la grille gagne 1 000 € de plus, et exceptionnellement <b>tout le monde garde sa cagnotte</b>.</li>
 <li><b>Manche express</b> : la roue est lancée une fois (valeur + 1 000 €). Chacun propose une lettre à son tour ; après une bonne lettre, 10 secondes pour résoudre.</li>
-<li><b>Finale</b> : la roue désigne une enveloppe secrète. R, S, T, L, N, E sont dévoilées, vous choisissez 3 consonnes et 1 voyelle, puis vous avez un temps limité pour trouver.</li></ul>
+<li><b>Finale</b> : la roue désigne une enveloppe secrète. R, S, T, L, N, E sont dévoilées, vous choisissez 3 consonnes et 1 voyelle, puis vous avez un temps limité pour trouver. Avec <b>quitte ou double</b>, le finaliste qui gagne peut rejouer une deuxième énigme : trouvée, l'enveloppe est doublée ; ratée, elle est perdue.</li></ul>
 <h3>Cases spéciales</h3><ul>
 <li><b>Banqueroute</b> : perte de la cagnotte de la manche (et des cadeaux). <b>Passe</b> : la main passe.</li>
 <li><b>Caverne</b> : +1 500 € immédiatement et vous rejouez.</li>
@@ -6707,7 +6969,7 @@ const RULES_HTML = `<div class="rules">
 <li><b>10 000 €</b> (manche 2) : 10 000 € si la consonne est présente (non multiplié).</li>
 <li><b>Jackpot</b> (manche 3) : consonne trouvée, puis énigme résolue dans le même tour = vous gagnez le jackpot (il grossit à chaque tour de roue).</li>
 <li><b>Mystère</b> (manche 3) : 1 000 € par lettre, puis possibilité d'ouvrir la case : 10 000 € ou banqueroute !</li>
-<li><b>Voyage</b> (5 000 €) et <b>Voiture</b> (12 000 €) (manche 3) : trouvez une consonne et le cadeau rejoint votre cagnotte — un hold-up ne peut pas le voler, mais une banqueroute le fait perdre, et il n'est gagné que si vous remportez la manche. La case est alors remplacée par de l'argent : chaque cadeau ne se gagne qu'une fois.</li>
+<li><b>Voyage</b> (5 000 €) et <b>Voiture</b> (12 000 €) (manche 3) : trouvez une consonne et le cadeau rejoint votre cagnotte — un hold-up ne peut pas le voler, mais une banqueroute le fait perdre, et il n'est gagné que si vous remportez la manche. La part de roue s'envole dans la case du joueur et sa place est prise par une somme d'argent tirée au hasard : chaque cadeau ne se gagne qu'une fois.</li>
 <li><b>Fines banqueroutes</b> : deux fines cases Banqueroute encadrent le plus gros gain de chaque roue.</li></ul>
 <h3>Commandes</h3><ul>
 <li><kbd>Espace</kbd> (maintenir puis relâcher) ou bouton « Tourner » : lancer la roue — la durée de l'appui dose la force.</li>
