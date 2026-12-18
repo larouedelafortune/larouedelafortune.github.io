@@ -6796,7 +6796,7 @@ async function mainRound(step, starter){
   Board.load(pz.text); setCategory(pz.cat); setRoundLabel(`Manche ${step.label}` + (step.double ? ' — Double sens' : gift ? ' — Cadeau' : ''));
   S.cur = -1; renderPlayers();
   let sub = step.double ? 'Énigme à double sens : trouvez l\'énigme, puis le mot caché pour un bonus de 500 € !' : `Thème : ${esc(pz.cat)}`;
-  if (gift) sub += `<br><span style="color:#ff9fd0">🎁 Manche cadeau : celui ou celle qui résout l'énigme gagne aussi <b>${gift[0]}</b> (${fmt(gift[1])}) !</span>`;
+  if (gift) sub += `<br><span class=ns><span style="color:#ff9fd0">🎁</span> Manche cadeau : celui ou celle qui résout l'énigme gagne aussi <b>${gift[0]}</b> (${fmt(gift[1])}) !</span>`;
   if (step.news) sub += `<br><span style="color:#ffe27a">Nouvelles cases sur la roue : ${step.news}</span>`;
   await splash(gift ? 'MANCHE CADEAU' : `MANCHE ${step.label}`, sub, gift ? 3400 : 2800);
   let cur = starter;
