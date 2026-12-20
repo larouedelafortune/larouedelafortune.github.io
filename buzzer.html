@@ -52,6 +52,17 @@ header .t{font-weight:900;letter-spacing:.5px;color:#ffd400}
 #kb button.ok{max-width:none;height:56px;background:linear-gradient(#43a047,#1b5e20);color:#fff;border:3px solid #fff;box-shadow:0 4px 0 #0b3d10;font-size:24px}
 #kb button.back{max-width:none;flex:0 0 auto;padding:0 14px;height:56px;font-size:15px;background:#0006;color:#fff;border:2px solid #fff6;box-shadow:none}
 #foot{font-size:12px;opacity:.65;text-align:center;margin-top:8px}
+#app{overflow:auto}#app>*{flex-shrink:0}#extra{text-align:center;width:min(100%,520px);margin:10px auto;font-size:17px}
+#extra button,#extra input{border:1px solid #ffffff59;background:#413681;color:white;padding:13px 15px;border-radius:12px;margin:4px;font:700 17px system-ui}
+#extra input{width:93%;background:white;color:#1c1740}
+#extra strong{font-size:28px;color:#ffdd85;display:block;margin:14px auto}
+#extra .lets{display:grid;grid-template-columns:repeat(6,1fr)}
+#extra .lets button{padding:10px 0}
+#extra button.ok{background:#087647}
+#app.desk>:not(header):not(#extra){display:none!important}
+#app.pick #buzz{display:none!important}
+#buzz.spin{max-height:36vh;width:min(70vw,36vh)}
+.c1{background:linear-gradient(#dea60f,#995700)}.c2{background:linear-gradient(#1e88e5,#0d3f8a)}
 </style>
 </head>
 <body>
@@ -67,7 +78,7 @@ header .t{font-weight:900;letter-spacing:.5px;color:#ffd400}
     <div id="tiles"></div>
     <div id="kb"></div>
   </div>
-  <div id="foot">Même Wi-Fi que le PC du jeu • gardez l'écran allumé</div>
+  <div id="extra"></div><div id="foot">Même Wi-Fi que le PC du jeu • gardez l'écran allumé</div>
 </div>
 <script>
 'use strict';
@@ -132,13 +143,13 @@ function seatName(){ const s = state && state.seats && state.seats.find(x => x.i
 function onGame(m){
   if (!m || typeof m !== 'object') return;
   if (DELAY && !m._d){ m._d = 1; setTimeout(() => onGame(m), DELAY / 2); return; }
-  if (m.type === 'sync'){ const f = pendingSync.get(m.a); if (f){ pendingSync.delete(m.a); f(m); } }
+  if(m.type==='desk'){if(desk){data=m;render()}return}if(m.type==='feedback'&&m.seat===seat){navigator.vibrate?.(m.ok?[60,40,90]:280);return}if (m.type === 'sync'){ const f = pendingSync.get(m.a); if (f){ pendingSync.delete(m.a); f(m); } }
   else if (m.type === 'gameHello'){ hello(); }
   else if (m.type === 'state'){ state = m; lastState = Date.now(); render(); }
   else if (m.type === 'buzzResult' && m.seat === seat){ if (navigator.vibrate) navigator.vibrate(m.won ? [80, 60, 160] : 30); }
 }
 function connect(){   // relais local (SSE)
-  const es = new EventSource('/events?role=phone');
+  const es = new EventSource('/events?role=phone&id='+encodeURIComponent(ID));
   es.onopen = () => { setNet('connecté', 'ok'); hello(); };
   es.onerror = () => setNet('reconnexion…', 'bad');
   es.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } onGame(m); };
@@ -177,7 +188,7 @@ function askCode(){
 
 /* ---- Interface ---- */
 function chooseSeat(i){ seat = i; localStorage.setItem('rdlf_phone_seat' + NS, String(i)); hello(); render(); }
-function render(){
+function render(){ if(panel())return;
   if (asking) return;
   const seats = (state && state.seats) || [];
   if (seat !== null && state && !seats.some(s => s.i === seat)) seat = null;
@@ -205,13 +216,13 @@ function render(){
   if (setHTML($('#me'), `<span class="c${seat}" style="padding:2px 12px;border-radius:12px">${esc(seatName())}</span><button id="chg">changer</button>`))
     $('#chg').onclick = () => { seat = null; localStorage.removeItem('rdlf_phone_seat' + NS); render(); };
   const q = state.quick, open = q && state.open.includes(seat) && state.who === -1;
-  const mine = q && state.who === seat;
-  const canType = !!(mine && state.typing && state.typing.seat === seat);
-  if (!canType) typing = false;
+  const mine = (q && state.who === seat)||state.typing?.seat===seat;
+  const canType = !!( state.typing && state.typing.seat === seat);
+  typing=!!canType;
   disp($('#ansBtns'), canType && !typing ? 'flex' : 'none');
   disp($('#typer'), typing ? 'flex' : 'none');
   if (typing) setHTML($('#tiles'), tilesHTML(state.typing));
-  const spinMode = !q && state.spin === seat;
+  const spinMode = !state.paused && !q && state.spin === seat;
   if (!spinMode && !charging) disp($('#gauge'), 'none');
   else if (spinMode) disp($('#gauge'), 'block');
   if (spinMode && !wasSpin && !charging) $('#gauge div').style.width = '0';   // nouveau tour : jauge vide
@@ -228,7 +239,7 @@ function render(){
   else if (state.locked.includes(seat)) s = 'Vous ne pouvez plus buzzer sur cette énigme.';
   else if (open) s = `Énigme rapide — <b>${esc(state.cat || '')}</b><br>Buzzez dès que vous avez trouvé !`;
   else s = 'Patientez…';
-  setHTML($('#status'), s);
+  setHTML($('#status'), state.owner===seat&&!q?esc(state.prompt):s);
 }
 function disp(el, v){ if (el.style.display !== v) el.style.display = v; }
 /* ---- Réponse tapée sur le téléphone ---- */
@@ -241,7 +252,7 @@ function tilesHTML(tp){
       : `<span class="t s${c.i === tp.cur ? ' cur' : ''}" data-i="${c.i}">${esc(c.v || '')}</span>`).join('') + '</div>').join('');
 }
 function askPass(){ if (confirm('Passer son tour ? Vous ne pourrez plus buzzer sur cette énigme.')) key('pass'); }
-function key(k, extra){ if (navigator.vibrate) navigator.vibrate(10); send(Object.assign({type: 'key', k}, extra || {})); }
+function key(k, extra){ if (navigator.vibrate) navigator.vibrate(10); privateKey(k,extra); }
 (function buildKeyboard(){
   const kb = $('#kb');
   const rows = ['AZERTYUIOP', 'QSDFGHJKLM', 'WXCVBN'];
@@ -298,6 +309,55 @@ function press(e){
 }
 $('#buzz').addEventListener('pointerdown', press);
 $('#buzz').addEventListener('contextmenu', e => e.preventDefault());
+
+let desk=false,pin='',data=null,draft=null;
+function panel(){
+ const el=$('#extra'),app=$('#app');app.classList.toggle('desk',desk);app.classList.remove('pick');
+ if(desk){
+ if(!data){setHTML(el,'<p>Saisissez ce code dans la configuration du jeu avant le départ.</p><strong>'+pin+'</strong><button id="leave">Retour</button>')}
+ else{setHTML(el,'<p>RÉGIE • '+esc(data.phase)+'</p><strong>'+esc(data.gate||data.category||'Plateau')+'</strong>'+
+ (data.gate?'<button data-h="next" class="ok">Lancer cette séquence</button>':'<p>'+esc(data.prompt)+'</p><strong>'+esc(data.answer)+'</strong><p>'+esc(data.turn||'')+'</p>'+
+ (data.judge?'<button class="ok" data-h="yes">Réponse juste</button><button data-h="no">Refuser</button>':'')+'<button data-h="pause">'+(data.paused?'Reprendre':'Pause')+'</button>')+'<br><button id="leave">Quitter la régie</button>')}
+ return true}
+ if(!state||Date.now()-lastState>9000){setHTML(el,'');return false}
+ let html=state.presenting&&seat===null?'<button id="presenter">Animateur</button>':'';
+ let st=state.stats?.[seat];if(st)html+='<p>Manche　'+st[1]+' €　•　Total　'+st[0]+' €</p>';
+ if(state.paused)html+='<p>En pause</p>';
+ else if(seat!==null&&state.owner===seat){
+ const bt=(cmd,label)=>'<button data-act="'+cmd+'">'+esc(label)+'</button>';
+ if(state.typing&&state.typing.seat===seat){
+ if(!draft||draft.seq!==state.seq){draft={...JSON.parse(JSON.stringify(state.typing)),seq:state.seq};}
+ state.typing=draft;
+ html+='<p>Complétez les cases en privé puis validez.</p>'
+ }else if(state.text)html+='<input id="reply" placeholder="Réponse">'+bt('text','Valider');
+ else if(state.opts)html+=state.opts.map((s,i)=>bt(i,s)).join('');
+ else if(state.letters)html+='<div class="lets">'+[...state.letters].map(x=>bt(x,x)).join('')+'</div>'+(state.cancelLetter?bt('cancel','Annuler'):'');
+ else if(state.action)html+=(state.action.v?bt('vowel','Voyelle • 250 €'):'')+(state.action.s?bt('solve','Résoudre'):'');
+ if(state.letters||state.opts||state.text||state.action&&!state.action.s&&!state.action.v&&state.spin<0)app.classList.add('pick')
+ }
+ if(!state.typing||state.typing.seat!==seat)draft=null;
+ setHTML(el,html);
+ return false
+}
+function privateKey(k,extra){
+ if(!draft||k==='pass')return send({type:'key',k,...extra});
+ const a=draft.cells.filter(x=>typeof x==='object');let i=draft.cur;
+ if(k==='Enter'){if(!state.partial&&a.some(x=>!x.v)){draft.cur=a.find(x=>!x.v).i;setHTML($('#tiles'),tilesHTML(draft));return}send({type:'ctrl',cmd:'submit',seq:draft.seq,v:a.map(x=>x.v)});return}
+ if(!a.length)return;
+ if(k==='goto')i=extra.i;
+ else if(k==='Backspace'){if(!a[i].v&&i>0)i--;a[i].v=''}
+ else{a[i].v=k;i=Math.min(i+1,a.length-1)}
+ draft.cur=i;setHTML($('#tiles'),tilesHTML(draft))
+}
+$('#extra').onclick=e=>{
+ let b=e.target.closest('button');if(!b)return;
+ if(b.id==='presenter'){desk=true;pin=String(Math.floor(100000+Math.random()*900000));data=null;render()}
+ else if(b.id==='leave'){desk=false;data=null;render()}
+ else if(b.dataset.h)send({type:'deskCmd',cmd:b.dataset.h});
+ else if(b.dataset.act){let k=b.dataset.act;send({type:'ctrl',cmd:/^\d+$/.test(k)?+k:k,v:$('#reply')?.value})}
+};
+setInterval(()=>{if(desk&&!data)send({type:'pair',pin})},650);
+
 
 (async () => {
   if (MODE === 'relay'){

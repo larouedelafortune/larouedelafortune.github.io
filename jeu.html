@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -246,6 +247,93 @@ button:disabled{cursor:default}
 .rules p,.rules li{font-size:16px;line-height:1.4}
 .rules ul{margin-left:22px}
 .rules kbd{background:#efeaff;color:#1b0f4a;border-radius:4px;padding:0 6px;font-weight:800;font-family:inherit}
+
+#stage{background:radial-gradient(ellipse at 29% 42%,#44307c,#161638 46%,#060b1e)}
+#stage:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 11%,#97bfff18 23%,transparent 34%),linear-gradient(-113deg,transparent 13%,#977aff24 24%,transparent 34%);animation:sway 9s infinite alternate;z-index:0}
+@keyframes sway{to{transform:translateX(10%)}}
+#wheelWrap{z-index:8;transition:transform .65s,filter .35s}
+#wheelWrap.spin{transform:scale(1.035);filter:drop-shadow(0 0 16px #758bff)}
+#wheelWrap.danger{filter:drop-shadow(0 0 24px #ff4747)}
+#pointer{top:12px;left:289px;width:42px;height:63px;transform-origin:21px 12px}
+#pointer svg{width:42px;height:63px}
+#flash{top:380px;font-size:43px}
+.cell.shown{animation:turn .38s ease-out}
+@keyframes turn{from{transform:perspective(220px) rotateY(-92deg);filter:brightness(1.9)}}
+#boardWrap{box-shadow:0 7px #713401,0 11px #deb65b,0 16px 38px #000b,inset 0 0 32px #ff9218;transform:scale(.976)}
+#players .pl,.pod{box-shadow:inset 0 3px 1px #ffffff80,inset 0 -7px 5px #0003,0 5px 0 #07071f}
+#players .pl.active{box-shadow:0 0 20px #ffc054,inset 0 0 13px #fff9}
+#players .bub.first{bottom:165px;max-width:510px}
+#pauseOv{z-index:120}
+#lobby{position:absolute;inset:0;background:radial-gradient(ellipse at 30% 46%,#462d84,#19163c 43%,#090c20 79%);display:flex;align-items:center;justify-content:center;gap:100px;z-index:5}
+#sample canvas{width:760px;display:block;filter:drop-shadow(0 28px 42px #05031caa)}
+#lobby article{width:540px}
+#lobby small{color:#ffdc91;letter-spacing:5px;font-weight:800;font-size:16px}
+#lobby h1{font-size:65px;line-height:1;letter-spacing:-2px;margin:17px 0 32px}
+#lobby button{display:block;width:100%;margin:11px 0;text-align:left;background:linear-gradient(115deg,#35305b,#201f42);color:white;border:1px solid #ffffff36;padding:15px 23px;font:700 23px 'Segoe UI';border-radius:13px}
+#lobby button:hover{border-color:#ffdb88;transform:translateX(5px)}
+#lobby button span{float:right;opacity:.73;font-size:18px}
+#lobby #quick,#lobby #resume{background:linear-gradient(120deg,#ffebb2,#ffbf54);color:#271533}
+#lobby [hidden]{display:none!important}
+#setup{padding:10px 0;gap:6px;justify-content:center;background:radial-gradient(ellipse at top,#35255c,#0b0e22)}
+#setup .seat{padding:10px 16px}
+#setup .bigbtn{margin-top:5px;height:60px}
+#setup .seat label{margin-top:4px}
+#setup #phoneInfo{padding:4px 14px}
+#setup #phoneInfo .txt{max-height:134px;overflow:auto}
+#setup #phoneInfo .qr{background:white}
+#setup #phoneInfo .qr svg{display:block}
+#scene input{width:230px;font:22px 'Segoe UI';border-radius:8px;padding:8px;text-align:center}
+#scene.film{justify-content:stretch;align-content:stretch;display:flex;flex-direction:column;justify-content:space-between;padding:65px 0;align-items:center}
+#scene.film canvas{width:100%;height:100%;position:absolute;inset:0;z-index:-1}
+#scene.film button{background:#121027cf}
+#scene.film h1{text-shadow:0 6px 6px #160836}
+#lobby .subnav{display:flex;gap:12px}
+#lobby .subnav button{font-size:17px;text-align:center;margin:0;padding:10px}
+#modal.typing #modalBody{max-height:84px;overflow:auto}
+#modal.typing #modalTitle{padding-right:74px}
+#modal.typing .mbtn{padding:8px}
+#modal.typing #modalTimer{margin-top:5px}
+#modal.typing #touchKeys{margin:6px 0}
+#modal.typing #touchKeys button{height:42px}
+#boardWrap{z-index:6}
+#setup .logo,#setup:has(#lobby:not(.hidden))>:not(#lobby){display:none}
+#settings{display:flex;align-items:center;gap:22px;font-size:19px;font-weight:600}
+#settings input{width:19px;height:19px;vertical-align:middle}
+#settings select{padding:9px;border-radius:8px;font-size:18px}
+#pair,#bind{color:#ffe49e;font-size:17px;text-align:center;max-width:1260px}
+#setup .bz{min-height:20px;font-size:15px}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);margin-top:0;gap:10px 24px}
+.opts select{padding:4px 8px;font-size:17px}
+#planBox{margin:2px 0;width:1460px}
+#planBox>div{font-size:14px}#planBox select{font-size:14px}
+#planBox>div:last-child{flex:1.55}
+.setupRow,#phoneInfo{margin:0}
+#phoneInfo svg{width:136px;height:136px}
+#phoneInfo{font-size:15px;max-width:1300px}
+#modal.typing #modalBox{width:1190px;padding:12px 24px}
+#modal.typing h2{font-size:24px;margin:0}
+#modal.typing #modalBody{margin:0;font-size:16px}
+#modal.typing .bhint{display:none}
+#touchKeys{display:grid;grid-template-columns:repeat(13,1fr);gap:5px;margin:10px 0}
+#touchKeys button{background:#f6f7ff;border:0;border-radius:7px;color:#1c1740;font-size:24px;font-weight:800;height:47px}
+#modal.typing #modalBtns{margin-top:5px}
+#modalTimer[data-sec]::after{content:attr(data-sec);position:absolute;right:28px;top:10px;font-size:28px;font-weight:900;color:#ffdc7f}
+#modalBox{position:relative}
+#modal.urgent #modalBox{border-color:#ff404c;box-shadow:0 0 65px #ff3848bd}
+#scene{position:absolute;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:28px;background:radial-gradient(ellipse,#41277b,#0c102a 72%);text-align:center;perspective:980px}
+#scene h1{font-size:82px;color:#ffe29e;text-shadow:0 6px #532b0a;animation:arrive 1s both}
+@keyframes arrive{from{opacity:0;transform:translateZ(-540px) rotateX(32deg)}}
+#scene p{font-size:28px}
+#env{position:relative;width:440px;height:240px;background:#ffe69a;border-radius:16px;margin-top:120px;box-shadow:0 30px 60px #060221}
+#env:before{content:'';position:absolute;inset:0;background:#ce8833;clip-path:polygon(0 0,100% 0,50% 80%);transform-origin:top;animation:flap .8s forwards;z-index:2}
+@keyframes flap{to{transform:rotateX(175deg)}}
+#env b{display:block;color:#331528;font-size:58px;background:white;margin:20px;padding:30px 0;animation:lift .65s .65s both}
+@keyframes lift{from{opacity:0}to{transform:translateY(-85px)}}
+#results{background:radial-gradient(ellipse,#322462eb,#06081afc)}
+#prizes{font-size:22px;color:#ffe395;margin-top:10px}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}#stage:after{display:none}}
+
+
 </style>
 </head>
 <body>
@@ -312,7 +400,9 @@ button:disabled{cursor:default}
 
   <div id="pauseOv" class="overlay hidden">PAUSE<div>Appuyez sur Échap ou cliquez pour reprendre</div></div>
 
-  <div id="setup" class="overlay">
+  <div id="setup" class="overlay"><div id="lobby"><div id="sample"></div><article><small>ÉDITION • STUDIO</small><h1>LA ROUE<br>DE LA FORTUNE</h1><button id="resume" hidden>Reprendre la partie</button><button id="quick">Partie rapide <span>Solo • 2 IA</span></button><button id="classic">Partie classique <span>4 manches</span></button><button id="party">Soirée entre amis <span>2 à 3 joueurs</span></button><button id="topic">La manche à thème</button><button id="present">Mode animateur</button><button id="custom">Partie personnalisée</button></article></div>
+<div id="settings"><button class="linkbtn" id="home">‹ Accueil</button><label>Thème <select id="theme"><option value="">Tous les thèmes</option></select></label><label><input id="direct" type="checkbox"> Animateur</label><label><input id="compact" type="checkbox"> Rythme rapide</label><label><input id="mute" type="checkbox"> Sans audio</label><span id="pair"></span></div>
+
     <a href="https://buymeacoffee.com/yo49" target="_blank" rel="noopener" title="Soutenir le jeu (Buy Me a Coffee)"
        style="position:absolute;top:12px;right:14px;padding:8px 16px;border-radius:20px;background:#ffdd00;color:#111;font-weight:800;text-decoration:none;box-shadow:0 3px 0 #a07800;z-index:2">☕ Offrir un café</a>
     <nav id="siteLinks" style="position:absolute;top:16px;left:18px;display:none;gap:16px;font-weight:700;font-size:16px;z-index:2"><a href="./" style="color:#fff;text-decoration:none;opacity:.85">← Accueil</a><a href="regles.html" style="color:#fff;text-decoration:none;opacity:.85">Règles</a><a href="enigmes.html" style="color:#fff;text-decoration:none;opacity:.85">Énigmes</a></nav>
@@ -357,7 +447,7 @@ button:disabled{cursor:default}
       <button class="linkbtn" id="btnRules2">Règles du jeu</button>
       <button class="bigbtn" id="btnStart">Commencer la partie</button>
     </div>
-    <div class="setupHint">Clavier et souris • Buzzers : 2 humains = <b>Ctrl gauche</b> / <b>0 pavé num.</b> — 3 humains = <b>Ctrl gauche</b> / <b>Espace</b> / <b>0 pavé num.</b> (ou bouton BUZZ puis choix du joueur) • Réponses tapées directement dans le tableau • Musique et sons activables en haut de l'écran pendant la partie</div>
+<div id="bind"></div>
     <div id="phoneInfo" class="off"></div>
   </div>
 </div>
@@ -4493,7 +4583,7 @@ function updateFastBtn(){
 }
 function wait(ms, hold=false){ // hold : garder toute la durée (suspense)
   if (TURBO < 1) return new Promise(res => { mcQueue.push(res); mc.port2.postMessage(0); }); // mode test : instantané
-  ms *= TURBO;
+  ms *= TURBO*(S.compact&&!hold?.55:1);
   return new Promise(res => {
     if (ms <= 0) return res();
     let left = ms, last = performance.now(), spoke = Voice.busy(), quiet = 0;
@@ -4518,7 +4608,7 @@ function makeTimer(sec, onTick){
     const now = performance.now(); if (!S.paused) left -= now-last; last = now;
     const whole = Math.ceil(Math.max(0,left)/1000);
     if (whole < lastWhole){ lastWhole = whole; if (whole <= 5 && whole > 0) Snd.tickTimer(); }
-    if (onTick) onTick(Math.max(0,left)/1000, sec);
+    if(S.boardInput||S.modalText)countdown(left); if (onTick) onTick(Math.max(0,left)/1000, sec);
     if (left <= 0){ clearInterval(id); Snd.timeUp(); done('timeout'); }
   }, 50);
   return { promise, cancel(){ cancelled = true; clearInterval(id); } };
@@ -4934,7 +5024,7 @@ const Board = {
 const Wheel = {
   cv:null, ctx:null, face:null, segs:[], angle:0, spinning:false, revealEnv:false, highlight:-1,
   init(){ this.cv = $('#wheel'); this.ctx = this.cv.getContext('2d'); this.face = document.createElement('canvas'); this.face.width = this.face.height = 1040; },
-  set(segs){ this.segs = segs; this.layout(); this.revealEnv = false; this.highlight = -1; this.renderFace(); this.draw(); },
+  set(segs){ landed=false;this.segs = segs; this.layout(); this.revealEnv = false; this.highlight = -1; this.renderFace(); this.draw(); },
   // Cases de largeurs variables (w, 1 par défaut) : centre et ouverture angulaire de chaque case.
   // La case 0 est centrée sur l'angle 0, comme avant.
   layout(){
@@ -5002,19 +5092,19 @@ const Wheel = {
   },
   spin(power){
     return new Promise(res => {
-      this.spinning = true; Snd.spin();
+      this.spinning = true; Snd.spin(); beginSpin();
       // Rythme proche de l'émission : départ ~15-25 clics/s, ralentit jusqu'à 2-3 clics/s, 5,5 à 7 s de rotation
       let w = 4 + power*2.6 + rnd(0,0.5), lastIdx = this.indexAt(), last = performance.now();
       const ptr = $('#pointer');
       const stepPhys = dt => { w -= (0.3 + 0.3*w) * dt; if (w < 0) w = 0; this.angle += w*dt;
-        const idx = this.indexAt(); if (idx !== lastIdx){ lastIdx = idx; if (TURBO===1){ Snd.tick(); ptr.classList.remove('flick'); void ptr.offsetWidth; ptr.classList.add('flick'); } } };
-      if (TURBO < 1){ while (w > 0) stepPhys(1/60); this.angle %= Math.PI*2; this.draw(); this.spinning=false; return res(this.segs[this.indexAt()]); }
+        const idx = this.indexAt(); if (idx !== lastIdx){ lastIdx = idx; if (TURBO===1){ Snd.tick();  } } };
+      if (TURBO < 1){ while (w > 0) stepPhys(1/60); this.angle %= Math.PI*2; this.spinning=false;endSpin(); return res(this.segs[this.indexAt()]); }
       const frame = now => {
         let dt = Math.min(0.05, (now-last)/1000); last = now;
         if (!S.paused){ const k = fastNow() ? 3 : 1; for (let j = 0; j < k; j++) stepPhys(dt); }
-        this.draw();
+        this.draw(); peg(dt,w);
         if (w > 0) requestAnimationFrame(frame);
-        else { this.angle %= Math.PI*2; this.spinning = false; res(this.segs[this.indexAt()]); }
+        else { this.angle %= Math.PI*2; this.spinning = false; endSpin();res(this.segs[this.indexAt()]); }
       };
       requestAnimationFrame(frame);
     });
@@ -5043,7 +5133,7 @@ async function splash(title, sub, ms=2200){
 }
 function setRoundLabel(t){ $('#roundLabel').textContent = t; Remote.phase = t; Remote.push(); }
 function setCategory(t){ $('#category').textContent = t || ''; $('#category').style.visibility = t ? 'visible' : 'hidden'; }
-function updateJackpot(){ $('#jackpotVal').textContent = fmt(S.jackpot); }
+function updateJackpot(){ counter($('#jackpotVal'),S.jackpot); }
 function setLegend(segs){
   const types = [...new Set(segs.map(s=>s.type))].filter(t => LEGEND[t]);
   $('#legend').classList.remove('wide');
@@ -5073,11 +5163,11 @@ function renderPlayers(){
       const b = document.createElement('button'); b.className = 'buzzBtn'; b.textContent = `BUZZ [${buzzKeyName(i)}]`; b.title = 'Buzzer directement pour ce joueur';
       b.onclick = () => S.buzz && S.buzz.press(i); d.appendChild(b);
     }
-    box.appendChild(d);
+    box.appendChild(d); score(d,p);
   });
   // Bulles des candidats : au-dessus des cases (les cases coupent ce qui dépasse)
   S.players.forEach((p,i) => { if (!p.bubble) return; const c = box.children[i], b = document.createElement('div');
-    b.className = p.bubbleNew ? 'bub anim' : 'bub'; p.bubbleNew = false; b.textContent = p.bubble; b.style.left = (c.offsetLeft + c.offsetWidth/2) + 'px'; box.appendChild(b); });
+    b.className = p.bubbleNew ? 'bub anim' : 'bub'; p.bubbleNew = false; b.textContent = p.bubble; b.style.left = (c.offsetLeft + c.offsetWidth/2) + 'px'; if(i===0)b.classList.add("first");box.appendChild(b); });
   updateFastBtn(); Remote.push();
 }
 
@@ -5137,21 +5227,21 @@ function releasePower(){
 }
 
 /* ----- Fenêtres modales ----- */
-function openModal(title, body, center=false){ $('#modalTitle').innerHTML = title; $('#modalBody').innerHTML = body; $('#modal').classList.toggle('center', center); $('#modal').classList.remove('hidden'); }
-function closeModal(){ $('#modal').classList.add('hidden'); $('#modalBtns').innerHTML = ''; }
+function openModal(title, body, center=false){ $("#modal").classList.remove("urgent");$("#modalTimer").removeAttribute("data-sec"); $('#modalTitle').innerHTML = title; $('#modalBody').innerHTML = body; $('#modal').classList.toggle('center', center); $('#modal').classList.remove('hidden'); }
+function closeModal(){ document.getElementById("touchKeys")?.remove();$("#modal").classList.remove("typing"); $('#modal').classList.add('hidden'); $('#modalBtns').innerHTML = ''; }
 function askText({title, body='', seconds=0, cancellable=true, onSubmit=null, okLabel='Valider'}){
   return new Promise(res => {
     openModal(title, body);
     const inp = $('#modalInput'); inp.classList.remove('hidden'); inp.value = '';
     $('#modalTimer').classList.toggle('hidden', !seconds); $('#modalTimerBar').style.width = '100%';
     S.modalText = true; let done = false, timer = null;
-    const finish = v => { if (done) return; done = true; if (timer) timer.cancel(); inp.onkeydown = null; S.modalText = false; closeModal(); res(v); };
+    const finish = v => { if (done) return; done = true; if (timer) timer.cancel(); inp.onkeydown = null; S.modalText = false; S.submitText=null; closeModal(); res(v); };
     const submit = () => {
       const v = inp.value.trim(); if (!v) return;
       if (onSubmit && onSubmit(v) === 'retry'){ inp.value = ''; inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); return; }
       finish(v);
     };
-    const btns = $('#modalBtns'); btns.innerHTML = '';
+    const btns = $('#modalBtns'); btns.innerHTML = ''; S.submitText=v=>{inp.value=v;submit()};
     const ok = document.createElement('button'); ok.className = 'mbtn ok'; ok.textContent = okLabel + ' [Entrée]'; ok.onclick = submit; btns.appendChild(ok);
     if (cancellable){ const no = document.createElement('button'); no.className = 'mbtn no'; no.textContent = 'Annuler [Échap]'; no.onclick = () => finish(null); btns.appendChild(no); }
     inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter'){ e.preventDefault(); submit(); } else if (e.key === 'Escape'){ e.preventDefault(); if (cancellable) finish(null); } };
@@ -5188,7 +5278,7 @@ function askBoard({title, body='', seconds=0, cancellable=true, onSubmit=null, o
       // bonne réponse : les lettres restent affichées ; mauvaise réponse / annulation / temps écoulé : on les efface
       const keep = v && v.cells ? new Set(v.cells) : null;
       slots.forEach(c => { c.el.onclick = null; if (c.shown) return; if (v && (keep ? keep.has(c) : v.ok)) Board.showCell(c); else { c.el.className = 'cell blank'; c.el.textContent = ''; } });
-      closeModal(); res(v);
+      if(v)feedback(v.ok);closeModal(); res(v);
     };
     const submit = () => {
       const miss = vals.findIndex(v => !v);
@@ -5199,7 +5289,7 @@ function askBoard({title, body='', seconds=0, cancellable=true, onSubmit=null, o
       finish(r);
     };
     const back = () => { if (vals[cur]) vals[cur] = ''; else if (cur > 0){ cur--; vals[cur] = ''; } paint(); };
-    S.boardInput = {
+    S.boardInput = {partial:!!partial,seq:S.seq=(S.seq||0)+1,judge(ok){finish(ok?{text:Board.text,ok:true,errors:0}:null)},
       cancel(){ if (!cancellable) return false; finish(null); return true; },
       goto(i){ if (i >= 0 && i < slots.length){ cur = i; paint(); } },
       pass(){ finish(null); },   // « passer son tour » depuis le téléphone = pas de réponse
@@ -5227,7 +5317,7 @@ function askBoard({title, body='', seconds=0, cancellable=true, onSubmit=null, o
     mk('ok', okLabel + ' [Entrée]', submit);
     mk('', '⌫ Effacer', back);
     if (cancellable) mk('no', 'Annuler [Échap]', () => finish(null));
-    paint();
+    paint(); touchKeys();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     if (seconds){ timer = makeTimer(seconds, (l,t) => { $('#modalTimerBar').style.width = (l/t*100)+'%'; });
       timer.promise.then(() => { if (!onSubmit && (partial ? result().filled.length : vals.every(v => v))) finish(result()); else finish(null); }); }
@@ -5235,11 +5325,11 @@ function askBoard({title, body='', seconds=0, cancellable=true, onSubmit=null, o
 }
 function askChoice(title, body, options){
   return new Promise(res => {
-    openModal(title, body); $('#modalInput').classList.add('hidden'); $('#modalTimer').classList.add('hidden');
+    openModal(title, body); $('#modalInput').classList.add('hidden'); $('#modalTimer').classList.add('hidden'); if(!$('#setup').classList.contains('hidden'))$('#modal').classList.add('center');
     const btns = $('#modalBtns'); btns.innerHTML = '';
     const pick = i => { S.choice = null; closeModal(); res(i); };
     options.forEach((o,i) => { const b = document.createElement('button'); b.className = 'mbtn'; b.innerHTML = `${esc(o)} [${i+1}]`; b.onclick = () => pick(i); btns.appendChild(b); });
-    S.choice = {n: options.length, pick};
+    S.choice = {n: options.length, pick,options,title};
   });
 }
 function showInfo(title, html){
@@ -5276,8 +5366,8 @@ function buzzKeyName(i){
 
 /* ----- Clavier physique ----- */
 document.addEventListener('keydown', e => {
-  if (!$('#setup').classList.contains('hidden') || !$('#results').classList.contains('hidden')) return;
-  if (S.modalText) return;
+  if (S.intro && (e.key===" "||e.key==="Enter")){e.preventDefault();skipIntro();return} if (!$('#setup').classList.contains('hidden') || !$('#results').classList.contains('hidden')) return;
+  if (gate||S.modalText) return;
   const k = e.key;
   if (S.boardInput && !S.paused && !S.choice && !S.rulesOpen){
     if (k === 'Escape'){ e.preventDefault(); if (!S.boardInput.cancel()) togglePause(); return; }
@@ -5294,7 +5384,7 @@ document.addEventListener('keydown', e => {
   if (S.paused) return;
   if ((k === 'f' || k === 'F') && aiActive() && !S.letterPick && !S.action){ e.preventDefault(); toggleFast(); return; }
   if (S.buzz){
-    const n = parseInt(k,10), map = buzzKeyMap();
+    const n = Number(e.code?.replace("Digit","")), map = buzzKeyMap();
     if (map[e.code] !== undefined){ e.preventDefault(); S.buzz.press(map[e.code]); }
     else if (k === ' ' || k === 'Enter'){ e.preventDefault(); S.buzz.shared(); }
     else if (e.code && e.code.startsWith('Digit') && n >= 1 && n <= 3){ e.preventDefault(); S.buzz.press(n-1); }
@@ -5328,7 +5418,7 @@ function pickFrom(pool, key){
   (S.gameUsed[key] = S.gameUsed[key] || []).push(idx);
   return pool[idx];
 }
-function pickPuzzle(){ const [cat,text] = pickFrom(PUZZLES,'p'); return {cat, text, answers:[text]}; }
+function pickPuzzle(){ const [cat,text] = themed(false); return {cat, text, answers:[text]}; }
 // Une énigme finale n'est retenue que si, après R S T L N E, il reste au moins 6 lettres différentes
 // cachées et au moins 60 % des cases vides : même avec 3 consonnes + 1 voyelle bien choisies, il restera à deviner.
 function finalDifficulty(text){
@@ -5338,7 +5428,7 @@ function finalDifficulty(text){
 }
 const isHardFinal = ([,text]) => { const d = finalDifficulty(text); return d.distinct >= 6 && d.hiddenShare >= 0.6; };
 const HARD_FINALS = FINALS.filter(isHardFinal);
-function pickFinal(){ const [cat,text] = pickFrom(HARD_FINALS.length ? HARD_FINALS : FINALS,'f2'); return {cat, text, answers:[text]}; }
+function pickFinal(){ const [cat,text] = themed(true); return {cat, text, answers:[text]}; }
 function pickDouble(){ const [parts, ans] = pickFrom(DOUBLES,'d'); return {cat:'Double sens', text: parts.join(' OU '), answers:[parts.join(' OU ')], parts, bonus: ans}; }
 
 /* ---------------------- Répliques de l'animateur ---------------------- */
@@ -6066,13 +6156,13 @@ const letterLine = (p, L, vowel) => personaLine(p, vowel ? 'vowel' : 'letter', L
 function aiPick(p, freqList, boost=0){
   const avail = freqList.filter(L => !S.used.has(L));
   const inPz = avail.filter(L => Board.countHidden(L) > 0);
-  if (inPz.length && Math.random() < AI[p.diff].smart + boost) return inPz[Math.random()<0.75 ? 0 : Math.floor(Math.random()*inPz.length)];
+  if (inPz.length && Math.random() < AI[p.diff].smart*.56 + boost - (p.persona==="joke"?.16:0)) return inPz[Math.random()<0.75 ? 0 : Math.floor(Math.random()*inPz.length)];
   const top = avail.slice(0, Math.min(5, avail.length));
   return top[Math.floor(Math.random()*top.length)];
 }
 function aiWantsSolve(p, extra=0){
   const d = AI[p.diff], hidden = Board.hiddenCells().length;
-  const th = d.solve + rnd(-0.08,0.08) - extra - (p.jackpotToken ? 0.12 : 0);
+  const th = d.solve + strategy(p) + rnd(-0.08,0.08) - extra - (p.jackpotToken ? 0.12 : 0);
   if (S.xw) return S.xw.words.some(w => !w.found && (w.cells.filter(c => !c.shown).length <= 1 || xwRatio(w) >= th));
   return hidden <= 2 || Board.ratio() >= th;
 }
@@ -6081,7 +6171,7 @@ async function aiTurnAction(p, canSpin, canVowel){
   await aiWait(1100);
   if (aiWantsSolve(p) || (!canSpin && !canVowel)) return {type:'solve'};
   if (!canSpin) return (canVowel && Math.random() < 0.75) ? {type:'vowel'} : {type:'solve'};
-  if (canVowel && p.round >= 600 && Math.random() < 0.3) return {type:'vowel'};
+  if (canVowel && p.round >= 600 && Math.random() < (p.persona==="nerv"?.71:p.persona==="boss"?.09:.3)) return {type:'vowel'};
   return {type:'spin', power: rnd(0.3, 1)};
 }
 
@@ -6100,7 +6190,7 @@ async function consonantRound(p, seg, valuePer, flat=false){
   const L = await chooseConsonant(p, valuePer ? `${fmt(valuePer)}${flat?'':' par lettre'} !` : '');
   say(`<b>${esc(p.name)}</b> propose le « ${L} »…`, {p, line:letterLine(p, L)});
   const n = await revealAndAnnounce(L);
-  if (!n){ Snd.wrong(); say(hl('absent', {L, n:NM(p)})); await wait(1500); await quip(p, 'absent', 0.45, L); return 0; }
+  feedback(n>0);if (!n){ Snd.wrong(); say(hl('absent', {L, n:NM(p)})); await wait(1500); await quip(p, 'absent', 0.45, L); return 0; }
   const gain = flat ? valuePer : valuePer*n;
   if (gain){ p.round += gain; Snd.cash(); }
   renderPlayers();
@@ -6119,9 +6209,10 @@ async function doSolve(p, pz){
     guess = g.text; ok = g.ok;
   } else {
     say(hl('aiSolve', {n:NM(p)})); await wait(900); await quip(p, 'solve', 0.5); await aiWait(400);
-    guess = norm(pz.text); ok = true;
+    ok=Board.hiddenCells().length<=2||Math.random()>AI[p.diff].miss*(p.persona==="joke"?1.8:1);
+    guess=ok?norm(pz.text):falseGuess(pz);
   }
-  say(`<b>${esc(p.name)}</b> propose : « ${esc(guess)} »`, {p, line:`Je propose : ${lower(pz.text)}.`}); await wait(1300);
+  say(`<b>${esc(p.name)}</b> propose : « ${esc(guess)} »`, {p, line:`Je propose : ${lower(guess)}.`}); await wait(1300);
   if (ok) return 'ok';
   Snd.wrong(); say(hl('wrongSolve', {n:NM(p)})); await wait(1700);
   return 'wrong';
@@ -6156,7 +6247,7 @@ async function playTurn(p, i, pz){
       p.round -= VOWEL_COST; renderPlayers();
       say(`<b>${esc(p.name)}</b> achète le « ${L} »…`, {p, line:letterLine(p, L, true)});
       const n = await revealAndAnnounce(L);
-      if (!n){ Snd.wrong(); say(hl('absentVowel', {L})); await wait(1500); return 'next'; }
+      feedback(n>0);if (!n){ Snd.wrong(); say(hl('absentVowel', {L})); await wait(1500); return 'next'; }
       say(foundLine(L, n)); await wait(1100); continue;
     }
     // ---- Tourner la roue ----
@@ -6229,7 +6320,7 @@ async function handleSegment(p, i, seg, pz){
       let open;
       const body = `Vous avez gagné ${fmt(seg.value*n)}. Voulez-vous ouvrir la case Mystère ?<br>Une chance sur deux : <b>+10 000 €</b>… ou <b>BANQUEROUTE</b> !`;
       if (p.type === 'human') open = (await askChoice('CASE MYSTÈRE', body, ['Garder mes gains', 'Ouvrir la case Mystère'])) === 1;
-      else { say(`<b>${esc(p.name)}</b> hésite devant la case Mystère…`, {silent:true}); await aiWait(1400); open = p.round < 2500 && Math.random() < 0.5; }
+      else { say(`<b>${esc(p.name)}</b> hésite devant la case Mystère…`, {silent:true}); await aiWait(1400); open = p.round < (p.persona==="boss"?7000:2500) && Math.random() < (p.persona==="nerv"?.13:.65); }
       if (!open){ say(`<b>${esc(p.name)}</b> préfère garder ses gains.`); await wait(1400); return 'again'; }
       say(`<b>${esc(p.name)}</b> ouvre la case Mystère…`); Snd.murmur(1.6); await wait(1600, true); Snd.crowd('gasp', 0.8);
       if (Math.random() < 0.5){ p.round += 10000; Snd.jackpot(); flash('+10 000 €','#7fe0ff'); renderPlayers(); say(`Gagné ! <b>+10 000 €</b> pour <b>${esc(p.name)}</b> !`); await wait(2000); return 'again'; }
@@ -6392,14 +6483,14 @@ const Remote = {
   onData(conn, d){
     if (!d || typeof d !== 'object') return;
     if (d.type === 'sync'){ try { conn.send({type:'sync', a:d.a, t:performance.now()}); } catch {} return; }
-    d.rx = performance.now(); this.onMsg(d);
+    d.rx = performance.now(); this.onMsg(d,conn);
   },
   alive(){ const t = Date.now(); return Object.values(this.phones).filter(p => t - p.last < 9000 && p.seat !== null && p.seat !== undefined); },
   prune(){ const t = Date.now(); for (const k in this.phones) if (t - this.phones[k].last > 30000) delete this.phones[k]; },
   phonesFor(i){ const l = this.alive().filter(p => p.seat === i); return l.length ? Math.max(...l.map(p => p.lat || 0)) : 0; },
   // fenêtre d'arbitrage : temps pour qu'un appui plus ancien, parti d'un téléphone plus lent, arrive quand même
   windowMs(){ const l = this.alive(); return l.length ? Math.min(450, Math.max(...l.map(p => p.lat || 0)) + 90) : 0; },
-  onMsg(m){
+  onMsg(m,conn){ if(studioMessage(m,conn))return;
     if (m.type === 'phoneJoined'){ this.lastSent = ''; this.push(); return; }
     if (!m.id) return;
     const known = this.phones[m.id];
@@ -6414,7 +6505,7 @@ const Remote = {
     }
     else if (m.type === 'spinStart' || m.type === 'spinEnd'){
       // roue lancée depuis le téléphone du joueur dont c'est le tour : on maintient, on relâche
-      if (!S.action || !S.action.canSpin || S.paused || S.cur !== m.seat || !S.players[m.seat] || S.players[m.seat].type !== 'human') return;
+      if (S.choice||!S.action || !S.action.canSpin || S.paused || S.cur !== m.seat || !S.players[m.seat] || S.players[m.seat].type !== 'human') return;
       if (m.type === 'spinStart') startPower();
       else {
         if (power.charging){ power.charging = false; cancelAnimationFrame(power.raf); }
@@ -6426,9 +6517,9 @@ const Remote = {
     else if (m.type === 'key'){
       // réponse tapée sur le téléphone : seulement celui qui a buzzé, pendant qu'il répond
       const b = S.buzz;
-      if (!b || !b.answering || b.who !== m.seat || !S.boardInput || S.paused) return;
+      if (activeSeat() !== m.seat || !S.boardInput || S.paused) return;
       if (m.k === 'goto') S.boardInput.goto(+m.i);
-      else if (m.k === 'pass'){ toast(`${S.players[m.seat].name} passe son tour.`); S.boardInput.pass(); }
+      else if (m.k === 'pass'){ toast(`${S.players[m.seat].name} passe son tour.`); if(!S.boardInput.cancel()) S.boardInput.pass(); }
       else if (m.k === 'Enter' || m.k === 'Backspace' || /^[A-Z]$/.test(m.k)) S.boardInput.key(m.k);
     }
   },
@@ -6438,13 +6529,13 @@ const Remote = {
   },
   state(){
     const b = S.buzz;
-    return {type:'state', seats: this.seatList(),
+    return {type:'state', ...controlState(),seats: this.seatList(),
       quick: !!b, open: b ? b.free() : [], who: b ? b.who : -1, answering: !!(b && b.answering),
       locked: b ? [...b.locked] : [], cat: b ? $('#category').textContent : '', phase: S.started ? this.phase : 'Partie en préparation sur le PC',
       spin: (S.action && S.action.canSpin && S.cur >= 0 && S.players[S.cur] && S.players[S.cur].type === 'human') ? S.cur : -1,
-      typing: (b && b.answering && b.who >= 0 && S.boardInput && S.boardInput.view) ? Object.assign({seat: b.who}, S.boardInput.view()) : null};
+      typing: (activeSeat()>=0 && S.boardInput && S.boardInput.view) ? Object.assign({seat:activeSeat()}, S.boardInput.view()) : null};
   },
-  push(force){
+  push(force){ if(S.batch)return;
     if (!this.ok) return;
     const st = JSON.stringify(this.state());
     if (!force && st === this.lastSent) return;
@@ -6664,7 +6755,7 @@ function readPlanUI(){
   S.settings.plan = Object.assign({}, S.settings.plan, {[fmtK]: [...$('#planBox').querySelectorAll('select')].map(s => s.value)});
 }
 function gamePlan(){
-  const fmtK = S.settings.format === 'short' ? 'short' : 'long', plan = planFor(fmtK);
+  const fmtK = S.settings.format === 'short' ? 'short' : 'long', plan = S.theme ? PLAN_DEFAULT[fmtK].map(t=>t==="double"?"classique":t) : planFor(fmtK);
   const wheels = fmtK === 'short' ? [1, 3, 3] : [1, 2, 3, 3], values = fmtK === 'short' ? [500, 1000, 1500] : [500, 1000, 1500, 2000];
   const pickAny = k => { const ids = Object.keys(ROUND_TYPES[k]).filter(x => x !== 'hasard'); return ids[Math.floor(Math.random()*ids.length)]; };
   let qi = 0, mi = 0;
@@ -6681,7 +6772,7 @@ function gamePlan(){
 async function quickRound(value, eligible, title='ÉNIGME RAPIDE', mode='rapide'){
   if (!value) mode = 'rapide';
   let pz = pickPuzzle();
-  if (mode === 'sansvoyelles') for (let t = 0; t < 30 && [...norm(pz.text)].filter(isVowel).length < 4; t++) pz = pickPuzzle();
+  if (!S.theme && mode === 'sansvoyelles') for (let t = 0; t < 30 && [...norm(pz.text)].filter(isVowel).length < 4; t++) pz = pickPuzzle();
   S.used = new Set(); refreshKeyboard(); S.cur = -1;
   Board.load(pz.text); setCategory(pz.cat);
   S.players.forEach(p => p.round = 0); renderPlayers();
@@ -6764,7 +6855,7 @@ async function quickRound(value, eligible, title='ÉNIGME RAPIDE', mode='rapide'
         say(`<b>${esc(p.name)}</b> propose : « ${ok ? esc(norm(pz.text)) : '…'} »`, {p, line: ok ? `${lower(pz.text)} !` : `Euh… je ne sais plus !`}); await wait(1000);
       }
       if (ok){ winner = j; early = aiRatio() < 0.5; if (mode === 'degressive') value = curVal(); break; }
-      Snd.wrong(); say(hl('buzzWrong', {n:NM(p)}) + ` <i>${esc(p.name)} ne peut plus buzzer.</i>`);
+      Snd.wrong(); say(hl('buzzWrong', {n:NM(p)}));
       S.buzz.locked.add(j); S.buzz.who = -1; S.buzz.answering = false; renderPlayers(); showBuzz(); await wait(1500);
       if (eligible.every(e => S.buzz.locked.has(e))) break;
       continue;
@@ -6808,7 +6899,7 @@ async function mainRound(step, starter){
   }
   // ---- Décompte ----
   const w = S.players[cur];
-  Board.revealAll(); Snd.fanfare(); setActions(null);
+  w.round=Math.max(500,w.round);renderPlayers();Board.revealAll(); Snd.fanfare(); setActions(null);
   let gain = w.round; const parts = [`cagnotte ${fmt(w.round)}`];
   w.prizes.forEach(z => { gain += z.value; parts.push(`${z.name.toLowerCase()} ${fmt(z.value)}`); });
   if (w.jackpotToken){ gain += S.jackpot; parts.push(`JACKPOT ${fmt(S.jackpot)}`); }
@@ -6884,7 +6975,7 @@ async function expressRound(step, starter){
     // Tentative de résolution chronométrée
     let ok = false;
     if (p.type === 'human'){
-      const g = await askBoard({title:`${esc(p.name)}, la solution ? (${answerSecs()} s)`, body:`Thème : <b>${esc(pz.cat)}</b>. Échap ou « Annuler » pour passer votre tour.`, seconds:answerSecs(), cancellable:true, okLabel:'Résoudre'});
+      const g = await askBoard({title:`${esc(p.name)}, la solution ? (${10} s)`, body:`Thème : <b>${esc(pz.cat)}</b>. Échap ou « Annuler » pour passer votre tour.`, seconds:10, cancellable:true, okLabel:'Résoudre'});
       if (g !== null){ say(`<b>${esc(p.name)}</b> propose : « ${esc(g.text)} »`); await wait(1100); ok = g.ok; if (!ok){ Snd.wrong(); say('Mauvaise réponse ! Au suivant.'); await wait(1300); } }
       else { say(hl('exprPass', {n:NM(p)})); await wait(900); }
     } else {
@@ -6938,7 +7029,7 @@ async function finalPuzzle(f, intro){
     say(`<b>${secs} secondes</b> pour trouver ! Vous pouvez faire autant de propositions que vous voulez.`);
     const g = await askBoard({title:`${esc(f.name)} — ${secs} secondes !`, body:`${finalLettersHTML()}<div style="margin-top:8px">Thème : <b>${esc(pz.cat)}</b>. Essais illimités : corrigez et revalidez autant que nécessaire.</div>`,
       seconds:secs, cancellable:false, okLabel:'Proposer',
-      onSubmit: r => { if (r.ok) return 'ok'; Snd.wrong(); return 'retry'; }});
+      onSubmit: r => { if (r.ok) return 'ok'; feedback(false);Snd.wrong(); return 'retry'; }});
     won = g !== null;
   } else {
     say(`<b>${esc(f.name)}</b> a ${secs} secondes pour trouver…`);
@@ -6957,7 +7048,7 @@ async function finale(qod=false){
   setRoundLabel('La Finale');
   // Qui va en finale ?
   let best = Math.max(...S.players.map(p => p.bank));
-  let tied = S.players.map((p,i)=>i).filter(i => S.players[i].bank === best);
+  let tied = S.practice ? [0] : S.players.map((p,i)=>i).filter(i => S.players[i].bank === best);
   let fi = tied[0];
   if (tied.length > 1){
     say(`Égalité en tête ! Une énigme rapide de départage va désigner le finaliste.`); await wait(2200);
@@ -6993,7 +7084,7 @@ async function finale(qod=false){
   await wait(2800);
   await quip(f, won ? 'win' : 'wrong', 0.8);
   { const fc = factFor(pz); if (fc && Math.random() < 0.7){ say(`Avant d'ouvrir l'enveloppe… ${hl('factIntro')} ${pickLine('fact:' + pz.text, fc)}`); await wait(1800); } }
-  Wheel.revealEnv = true; Wheel.renderFace(); Wheel.draw();
+  await openEnvelope(seg,won);  Wheel.revealEnv = true; Wheel.renderFace(); Wheel.draw();
   flash(fmt(seg.amount), won ? '#3ee07a' : '#ff8080');
   if (won){ f.bank += seg.amount; Snd.jackpot(); renderPlayers(); say(`L'enveloppe ${seg.cname} contenait <b>${fmt(seg.amount)}</b> ! Ils sont pour vous, <b>${esc(f.name)}</b> !` + (seg.amount >= 100000 ? ' Le gros lot ! Incroyable !' : seg.amount <= 5000 ? " C'est toujours ça de pris !" : seg.amount >= 30000 ? ' Quelle soirée !' : '')); }
   else say(`L'enveloppe ${seg.cname} contenait <b>${fmt(seg.amount)}</b>…` + (seg.amount >= 100000 ? " Le gros lot… On n'en parlera plus jamais." : seg.amount <= 5000 ? " Petite consolation : ce n'était pas le gros lot !" : ' Dommage !'));
@@ -7023,11 +7114,11 @@ async function finale(qod=false){
 
 /* ---------------------- Partie complète ---------------------- */
 async function runGame(){
-  S.gameUsed = {}; S.jackpot = 5000; updateJackpot(); S.finalLetters = null; S.toldOpts = false; S.toldPrize = false;
+  const cp=S.resume;S.resume=null;S.gameUsed = {}; S.jackpot = 5000; updateJackpot(); S.finalLetters = null; S.toldOpts = false; S.toldPrize = false;
   S.players.forEach(p => { p.bank = 0; p.round = 0; p.prizes = []; p.won = []; p.jackpotToken = false; p.br = 0; p.bubble = null; if (p.realType){ p.type = p.realType; delete p.realType; } });
   assignPersonas();
-  Wheel.set(WHEELS[1]); setLegend(WHEELS[1]); Board.load(''); setCategory(''); renderPlayers();
-  setRoundLabel('Bienvenue !');
+  Wheel.set(WHEELS[1]); setLegend(WHEELS[1]); Board.load(''); setCategory(''); renderPlayers(); if(!cp)await intro(); if(S.practice)return practice();
+  if(!cp){  setRoundLabel('Bienvenue !');
   Snd.crowd('applause', 1.0, 0, 4); Snd.crowd('cheer', 0.7, 0.2);
   { const h = new Date().getHours(), names = S.players.map(p => NM(p));
     say(hl('welcome', {hello: h >= 18 || h < 5 ? 'Bonsoir' : 'Bonjour', when: h >= 18 || h < 5 ? 'ce soir' : h < 12 ? 'ce matin' : 'cet après-midi',
@@ -7035,17 +7126,18 @@ async function runGame(){
   await wait(2600);
   // Les candidats IA se présentent
   for (const p of S.players) if (p.type === 'ai'){ S.cur = seatOf(p); renderPlayers(); await quip(p, 'intro', 1); }
-  S.cur = -1; renderPlayers();
+  S.cur = -1; renderPlayers(); }
   const NP = S.players.length, all = S.players.map((p,i) => i);
-  const {steps, final} = gamePlan(); let starter = Math.floor(Math.random()*NP), qWinner = -1, roundNo = 0;
-  // « Nouvelles cases » : les cases spéciales qui n'étaient pas sur la roue précédente
+  const {steps, final} = cp?.plan||gamePlan(); let starter = Math.floor(Math.random()*NP), qWinner = -1, roundNo = 0;
+  if(cp){S.players=cp.players;starter=cp.starter;roundNo=cp.roundNo;S.jackpot=cp.jackpot;S.gameUsed=cp.used;updateJackpot();renderPlayers()}
+  const save=i=>checkpoint({i,starter,roundNo,plan:{steps,final}});
   let seen = new Set(WHEELS[1].map(s => s.type));
   steps.forEach(st => { if (st.kind !== 'manche' || st.type === 'express') return;
     const news = [...new Set(WHEELS[st.wheel].map(s => s.type))].filter(ty => LEGEND[ty] && !seen.has(ty));
     if (news.length) st.news = news.map(ty => LEGEND[ty][0]).join(', ').replace(/, ([^,]*)$/, ' et $1');
     WHEELS[st.wheel].forEach(s => seen.add(s.type)); });
-  for (let si = 0; si < steps.length; si++){
-    const step = steps[si];
+  for (let si = cp?.i||0; si < steps.length; si++){
+    const step = steps[si]; save(si);await transitionGate(step.kind==="rapide"?"Énigme rapide":"Manche "+step.label);
     if (step.kind === 'rapide'){
       roundNo++; setRoundLabel(`Énigme rapide ${roundNo}` + (step.mode === 'degressive' ? ' — Dégressive' : step.mode === 'sansvoyelles' ? ' — Sans voyelles' : ''));
       const nx = steps[si+1]; Wheel.set(nx && nx.type !== 'express' ? WHEELS[nx.wheel] : WHEELS.express);
@@ -7056,10 +7148,10 @@ async function runGame(){
     else await mainRound(step, starter);
   }
   S.cur = -1; renderPlayers();
-  const fin = await finale(final === 'quitte');
+  save(steps.length);await transitionGate('Finale');  const fin = await finale(final === 'quitte');
   showResults(fin);
 }
-function showResults(fin){
+function showResults(fin){ if(TURBO===1)localStorage.removeItem("studioSave");S.finished=true;
   S.cur = -1; setActions(null);
   const order = S.players.map((p,i)=>i).sort((a,b)=>S.players[b].bank - S.players[a].bank);
   const top = S.players[order[0]];
@@ -7072,7 +7164,7 @@ function showResults(fin){
     const lots = (p.won || []).map(z => `<span class="wz" style="--c:${z.color || '#00b3a4'}" title="${esc(z.full || z.name)} — ${fmt(z.value)}">${esc(z.name.toUpperCase())}</span>`).join('');
     return `<div class="pod pl c${i}" style="height:${heights[rank]}px"><div class="rk">${rank+1}${rank?'e':'er'}</div><div class="nm">${esc(p.name)}</div><div class="tt">${fmt(p.bank)}</div><div class="dt">${p.type==='human'?'Humain':AI[p.diff].label}</div>${lots ? `<div class="bdg">${lots}</div>` : ''}</div>`;
   }).join('');
-  $('#results').classList.remove('hidden'); Snd.fanfare();
+  $('#results').classList.remove('hidden'); Snd.fanfare(); celebrate(top); award(top,fin);
   Voice.speak(Voice.clean(ties.length > 1 ? `Égalité parfaite ! Quelle partie ! Merci à tous, et à très bientôt sur La Roue de la Fortune !` : hl('results', {n:NM(top), g:fmt(top.bank)})), 0);
 }
 
@@ -7108,7 +7200,7 @@ function readSetup(){
   S.settings.format = $('#optFormat').value; S.settings.finalTime = $('#optFinal').value; S.settings.answerTime = $('#optAnswer').value; S.settings.aiSpeed = $('#optSpeed').value; S.settings.hostVoice = $('#optHostVoice').value; S.settings.nbPlayers = String(n); readPlanUI(); saveSettings();
   S.players = seats.slice(0, n).map(s => ({name:s.name, type: s.type === 'human' ? 'human' : 'ai', diff: s.type === 'human' ? 'moyen' : s.type, bank:0, round:0, prizes:[], jackpotToken:false}));
 }
-function startGame(){
+function startGame(){ S.finished=false;S.started=true; S.theme=$("#theme").value;S.direct=$("#direct").checked;S.compact=$("#compact").checked;S.fast=S.compact;
   Snd.init(); applyToggles(); S.started = true;
   if (S.settings.music) Snd.startMusic();
   $('#setup').classList.add('hidden'); $('#results').classList.add('hidden');
@@ -7122,10 +7214,10 @@ function applyToggles(){
 }
 
 const RULES_HTML = `<div class="rules">
-<h3>But du jeu</h3><p>Deux ou trois candidats (humains ou IA, au choix dans le menu de départ) tentent de découvrir des énigmes cachées pour amasser le plus d'argent. Le plus riche à la fin des manches joue la grande finale.</p>
+<h3>Studio</h3><p>En mode thématique, les rapides, les manches classiques, la manche express et la finale partagent le même thème. En mode animateur, associez le téléphone de régie par son code à six chiffres. Le présentateur lance les séquences et valide les réponses orales lorsque le clavier apparaît. Les mots croisés restent à saisir.</p><h3>But du jeu</h3><p>Deux ou trois candidats (humains ou IA, au choix dans le menu de départ) tentent de découvrir des énigmes cachées pour amasser le plus d'argent. Le plus riche à la fin des manches joue la grande finale.</p>
 <h3>Déroulement</h3><ul>
 <li><b>Énigme rapide</b> (avant chaque manche) : les lettres apparaissent une à une. Buzzers : 1 humain = <kbd>Espace</kbd> ; 2 humains = <kbd>Ctrl gauche</kbd> et <kbd>0</kbd> du pavé numérique (ou <kbd>Espace</kbd> / bouton BUZZ puis choix du joueur) ; 3 humains = <kbd>Ctrl gauche</kbd>, <kbd>Espace</kbd> et <kbd>0</kbd> du pavé (ou bouton BUZZ puis choix). Les touches <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> marchent aussi. <b>📱 Téléphones</b> : lancez « Buzzers téléphone.bat », scannez le QR code du menu de départ avec chaque téléphone et choisissez votre joueur ; la latence est compensée (c'est l'appui le plus ancien qui gagne, pas le premier message arrivé). Après un buzz, la réponse se tape sur le téléphone (« Taper la réponse », puis VALIDER) ou sur le PC ; « Passer son tour » abandonne la réponse. Quand c'est votre tour de tourner la roue, le bouton du téléphone devient SPIN : maintenez pour doser la force, relâchez pour lancer. On complète ensuite l'énigme dans le tableau. Mauvaise réponse = plus le droit de buzzer. Le gagnant empoche la prime et commence la manche.</li>
-<li><b>Manches</b> : tournez la roue et proposez une consonne (gain = case × nombre de lettres), achetez une voyelle (250 €) ou proposez la solution. Une lettre absente ou une mauvaise réponse fait passer la main. Seul le joueur qui résout l'énigme garde la cagnotte de la manche.</li>
+<li><b>Manches</b> : tournez la roue et proposez une consonne (gain = case × nombre de lettres), achetez une voyelle (250 €) ou proposez la solution. Une lettre absente ou une mauvaise réponse fait passer la main. Seul le joueur qui résout l'énigme garde la cagnotte de la manche. Minimum de 500 € pour la solution d’une manche classique.</li>
 <li><b>Choix des manches</b> : sur l'écran de départ, la ligne « Manches » permet de choisir le type de chaque énigme rapide, de chaque manche et de la finale (ou « Au hasard »).</li>
 <li><b>Énigme dégressive</b> : énigme rapide dont la prime baisse à chaque lettre affichée (de 3× à la moitié de la prime) : buzzer tôt rapporte plus.</li>
 <li><b>Sans voyelles</b> : énigme rapide où toutes les consonnes sont affichées d'emblée ; les voyelles apparaissent une à une.</li>
@@ -7151,7 +7243,7 @@ const RULES_HTML = `<div class="rules">
 <li>Boutons <b>♪ Musique</b>, <b>🔊 Sons</b>, <b>👏 Public</b> (réactions du public) : activables séparément.</li>
 <li>Bouton <b>🗣 Voix</b> : l'animateur et les candidats IA parlent (voix gratuites du navigateur ; les plus naturelles sont dans Microsoft Edge).</li>
 <li>Réponses : tapez seulement les lettres manquantes, directement dans les cases du tableau (<kbd>←</kbd> <kbd>→</kbd> ou clic pour se déplacer, <kbd>Retour arrière</kbd> pour effacer, <kbd>Entrée</kbd> pour valider). Une case fausse est tolérée dès 6 cases à remplir, deux dès 14.</li>
-<li>Temps pour répondre réglable (20 à 60 s) dans le menu de départ ; la finale a son propre réglage.</li></ul></div>`;
+<li>Temps pour répondre réglable (20 à 60 s, sauf Express fixé à 10 s) dans le menu de départ ; la finale a son propre réglage.</li></ul></div>`;
 async function openRules(){
   if (S.rulesOpen) return;
   const wasPaused = S.paused; S.rulesOpen = true; if (!$('#setup').classList.contains('hidden')) {} else S.paused = true;
@@ -7197,7 +7289,7 @@ function fit(){
 function init(){
   fit(); window.addEventListener('resize', fit);
   Board.build(); Wheel.init(); Wheel.set(WHEELS[1]); setLegend(WHEELS[1]); buildKeyboard(); buildSetup(); setCategory('');
-  applyToggles();
+  applyToggles(); setupStudio();
   $('#btnStart').onclick = () => { readSetup(); startGame(); };
   $('#btnReplay').onclick = () => { startGame(); };
   $('#btnToMenu').onclick = () => location.reload();
@@ -7215,7 +7307,7 @@ function init(){
     if (!$('#results').classList.contains('hidden')){ location.reload(); return; } // partie terminée : pas besoin de confirmer
     if (S.modalText || S.choice || S.boardInput){ toast('Terminez d\'abord l\'action en cours.'); return; }
     const was = S.paused; S.paused = true;
-    const k = await askChoice('Quitter la partie ?', 'La partie en cours sera perdue.', ['Continuer la partie', 'Retour au menu']);
+    const k = await askChoice('Quitter la partie ?', 'Vous pourrez reprendre au début de cette phase.', ['Continuer la partie', 'Retour au menu']);
     if (k === 1) location.reload(); else S.paused = was;
   };
   const sb = $('#btnSpin');
@@ -7234,6 +7326,314 @@ function init(){
   if (bad.length) console.error('Énigmes qui ne tiennent pas sur le tableau :', bad);
   window.RDLF = {S, Board, Wheel, layoutPuzzle, PUZZLES, FINALS, DOUBLES, answerMatches};
 }
+// Plateau en perspective. Les coordonnées sont exprimées en unités de décor.
+function film(scene){
+ scene.classList.add('film');
+ let canvas=document.createElement('canvas');canvas.width=1600;canvas.height=900;scene.prepend(canvas);
+ const ctx=canvas.getContext('2d'),start=performance.now(),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function frame(now){
+ if(!scene.isConnected)return;
+ const t=reduce?1:1-(1-Math.min(1,(now-start)/3650))**3;
+ const camX=-4+4*t,camY=5-1.6*t,camZ=-12+3*t;
+ function point(x,y,z){let k=1060/(z-camZ);return [800+(x-camX)*k+camX*85,292+(camY-y)*k,k]}
+ function shape(pts,fill,edge,width=1){
+ ctx.beginPath();for(let v of pts){let [x,y]=point(...v);ctx.lineTo(x,y)}ctx.closePath();
+ if(fill){ctx.fillStyle=fill;ctx.fill()}if(edge){ctx.strokeStyle=edge;ctx.lineWidth=width;ctx.stroke()}
+ }
+ const rect=(x,y,z,w,h,color,edge)=>shape([[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z]],color,edge,2);
+ const ring=(r,y)=>Array.from({length:96},(_,i)=>[r*Math.cos(i*TAU/96),y,3+r*.78*Math.sin(i*TAU/96)]);
+ let bg=ctx.createLinearGradient(0,0,0,900);bg.addColorStop(0,'#080620');bg.addColorStop(.52,'#372076');bg.addColorStop(1,'#080620');ctx.fillStyle=bg;ctx.fillRect(0,0,1600,900);
+ for(let i=-16;i<=16;i++){
+ let x=i*.82,z=10-Math.abs(x)*.34;
+ rect(x,0,z,.77,7,i%2?'#211252':'#130d37','#423887');
+ rect(x+.33,0,z-.01,.05,6.7,i%2?'#9872ff':'#54bfee');
+ for(let j=0;j<14;j++)rect(x+.1,j*.46,z-.02,.055,.06,'#ffe9a7');
+ }
+ for(let i of [-1,1,-.66,.66]){
+ let x=i*7,a=x*.45+Math.sin(4*t+i)*2;
+ shape([[x,7,5],[x+.22,7,5],[a+2,0,2],[a-2,0,2]],'#90caff29');
+ }
+ for(let r of [7.3,6.8,5.9,5.7,5,4.7])shape(ring(r,-.2+r*.02),'#171439',r===5?'#ffcd73':'#7563ec',5);
+ rect(-6.3,1.3,6,12.6,4.05,'#261138','#ffce77');
+ for(let i=0;i<14;i++)for(let j=0;j<4;j++)rect(-6.08+i*.875,1.52+j*.93,5.95,.79,.84,(i===0||i===13)&&(j===0||j===3)?'#231748':(i+j)%3?'#eb731c':'#ffb73a','#fed990');
+ let names=S.players;
+ names.forEach((p,i)=>{
+ let x=(i-(names.length-1)/2)*3.95,z=.4+Math.abs(x)*.17;
+ let a=x-1.77,b=x+1.77;
+ shape([[a,1.7,z],[b,1.7,z],[b,1.7,z+1],[a,1.7,z+1]],'#eee4ff','#ffbf5b');
+ shape([[a,0,z],[a,1.7,z],[b,1.7,z],[b,0,z]],['#bb2143','#d78b09','#155dcc'][i],'#fff4d8',4);
+ rect(a+.08,.14,z-.02,3.38,.05,'#ffecb6');
+ let [X,Y,K]=point(x,.8,z);ctx.font='800 '+K*.37+'px Segoe UI';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(p.name,X,Y,K*3.1)
+ });
+ if(t<1)requestAnimationFrame(frame)
+ }
+ requestAnimationFrame(frame)
+}
+function records(){return JSON.parse(localStorage.getItem('studioRecords')||'{}')}
+function award(p,fin){
+ if(TURBO<1||S.practice)return;
+ let r=records();for(const q of S.players.filter(q=>q.type==='human')){
+ let k='p:'+q.name;let a=r[k]||{games:0,best:0,wins:0,finals:0,prizes:0};
+ a.games++;a.best=Math.max(a.best,q.bank);a.wins+=Number(p===q);a.finals+=Number(S.players[fin.fi]===q&&fin.won);a.prizes+=(q.won||[]).length;r[k]=a
+ }
+ localStorage.setItem('studioRecords',JSON.stringify(r))
+}
+function extras(){
+ let nav=document.createElement('div');nav.className='subnav';nav.innerHTML='<button>Entraînement</button><button>Palmarès</button>';$('#lobby article').append(nav);
+ nav.lastChild.onclick=()=>showInfo('Palmarès local',Object.entries(records()).map(([k,a])=>'<p><b>'+esc(k.slice(2))+'</b> · '+a.games+' parties · '+a.wins+' victoires · record '+fmt(a.best)+' · '+a.finals+' finales réussies<br>'+(a.wins?'🏆 Champion　':'')+(a.prizes?'🎁 Collectionneur　':'')+(a.best>=10000?'★ Club des 10 000 €':'')+'</p><br>').join('')||'Terminez une partie pour inscrire votre premier score.');
+ nav.firstChild.onclick=async()=>{
+ let i=await askChoice('Entraînement','Une séquence sans classement.',['Classique','Express','Mots croisés','Finale','Retour']);if(i===4)return;
+ S.practice=i+1;$('#direct').checked=false;$('#theme').value='';$('#compact').checked=true;
+ S.players=[{name:$('#sName0').value||'Joueur 1',type:'human',diff:'moyen',bank:0,round:0,prizes:[]},{name:'Sophie',type:'ai',diff:'facile',bank:0,round:0,prizes:[]}];startGame();
+ }
+}
+async function practice(){
+ const st={label:1,wheel:1,type:['','classique','express','croises'][S.practice]};
+ if(S.practice===4)await finale();
+ else if(S.practice===3)await crosswordRound(st,0);
+ else if(S.practice===2)await expressRound(st,0);
+ else await mainRound(st,0);
+ const d=scene('<h1>Entraînement terminé</h1><p>'+fmt(S.players[0].bank)+'</p><button class="bigbtn">Accueil</button>');d.querySelector('button').onclick=()=>location.reload()
+}
+
+
+function disk(x,y,r,fill,border,weight=1){
+  g.beginPath();g.arc(x,y,r,0,TAU);
+  if(fill){g.fillStyle=fill;g.fill()}
+  if(border){g.lineWidth=weight;g.strokeStyle=border;g.stroke()}
+}
+function finish(gr,colors){
+  colors.forEach((v,i)=>gr.addColorStop(i/(colors.length-1),v));return gr;
+}
+function metal(r,colors){return finish(g.createLinearGradient(-r,0,r,0),colors)}
+const gold=['#80401b','#f2af40','#fff3bd','#c68828','#fff0ad','#b17317','#fff5ba','#9a4e19'];
+const navy=['#0f1028','#4b4d80','#18172c','#2b2949','#5c5983','#211e3d','#080917'];
+// Projection orthographique autour de l'axe horizontal. La hauteur z décale un point vers le haut.
+function render3D(c,s){
+  const shift=28*s;
+  g.save();g.translate(0,-shift);
+  const brass=metal(545,gold), shell=metal(545,navy);
+  function wall(r,from,to,paint){
+    g.beginPath();g.ellipse(0,from*s,r,r*c,0,0,Math.PI);
+    g.ellipse(0,to*s,r,r*c,0,Math.PI,0,true);g.closePath();g.fillStyle=paint;g.fill();
+  }
+  g.save();g.scale(1,c);
+  g.shadowColor='#03010cf0';g.shadowBlur=42;g.shadowOffsetY=24;
+  disk(0,66*s/c,535,'#120b20');g.restore();
+  wall(541,10,75,shell);wall(541,62,70,brass);
+  wall(541,25,29,'#948ece');wall(543,0,18,brass);
+  g.save();g.scale(1,c);
+  disk(0,0,543,brass,'#ffecaf',2);
+  disk(0,0,535,'#19152b','#713e16',3);
+  disk(0,0,519,brass,'#ffeabd',2);
+  // Même face et même angle que le canevas de départ.
+  g.save();g.rotate(Wheel.angle);g.drawImage(Wheel.face,-520,-520);
+  if(landed&&!Wheel.spinning){
+    const i=Wheel.highlight>=0?Wheel.highlight:Wheel.indexAt(),a=Wheel.center[i],d=Wheel.span[i]/2;
+    g.beginPath();g.arc(0,0,497,a-d,a+d);g.arc(0,0,112,a+d,a-d,true);g.closePath();
+    g.fillStyle='rgba(255,244,182,.18)';g.fill();
+    g.strokeStyle='#fff9c6';g.lineWidth=6;g.shadowColor='#fff083';g.shadowBlur=15;g.stroke();
+  }
+  g.restore();
+  const gloss=finish(g.createLinearGradient(0,-505,0,505),['#ffffff34','#ffffff00','#1d0c2600','#240e2745']);
+  disk(0,0,501,gloss);
+  for(let i=0;i<72;i++){
+    const a=TAU*i/72, x=Math.cos(a)*527,y=Math.sin(a)*527;
+    disk(x,y,5.8,'#5d3b1a');
+    disk(x,y-1,4.4,i%3?'#ffe9a7':'#ffffff');
+    if(i%3===0)disk(x,y,8,'#ffdd672e');
+  }
+  g.restore();
+  // Les picots suivent les bords réels, y compris les deux fines banqueroutes.
+  for(let i=0;i<Wheel.segs.length;i++){
+    const a=Wheel.angle+Wheel.center[i]+Wheel.span[i]/2;
+    const x=Math.cos(a)*502,y=Math.sin(a)*502*c;
+    g.save();g.translate(x,y);
+    g.scale(1,c);disk(3,3,11,'#21101185');disk(0,0,9,'#74431d');
+    const pin=metal(7,['#673523','#ffe595','#fff8c9','#ad621d']);
+    const h=23*s/c;
+    g.fillStyle=pin;g.fillRect(-7,-h,14,h);disk(0,-h,7,'#fff0ae','#925525',1.8);
+    disk(-2,-h-2,3.8,'#fffdec');g.restore();
+  }
+  g.save();g.scale(1,c);disk(1,9,119,'#35192766');g.restore();
+  wall(116,-44,0,metal(116,gold));
+  g.save();g.translate(0,-44*s);g.scale(1,c);
+  disk(0,0,116,metal(116,gold),'#80461b',3);
+  disk(0,0,107,'#191631','#fff3c6',3);
+  disk(0,0,95,finish(g.createLinearGradient(-60,-80,55,94),['#fff9df','#ffdc7f','#c07d1e','#fff3b7']),'#965f1d',3);
+  g.textAlign='center';g.fillStyle='#341928';g.font='900 30px "Segoe UI",sans-serif';
+  g.fillText('LA ROUE',0,1);g.font='bold 17px "Segoe UI",sans-serif';g.fillText('DE LA FORTUNE',0,25);
+  for(let i=-1;i<=1;i++)disk(i*17,-39,i?3:5,'#673510');
+  g.restore();g.restore();
+}
+
+const TAU=Math.PI*2,g=$('#wheel').getContext('2d');
+let landed=false, swing=0,vel=0,prevPeg=0;
+Wheel.draw=function(){
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,1040,1040);g.setTransform(.93,0,0,.93,520,520);
+ render3D(Math.sqrt(3)/2,.5);
+};
+function peg(dt,w){
+ if(S.paused)return;
+ // The peg travels right at twelve o'clock. Compress the spring on approach, release on passage.
+ let gap=Infinity,idx=Wheel.indexAt();
+ for(let i=0;i<Wheel.center.length;i++){
+ let a=Wheel.angle+Wheel.center[i]+Wheel.span[i]/2+Math.PI/2;
+ gap=Math.min(gap,Math.abs(Math.atan2(Math.sin(a),Math.cos(a))));
+ }
+ if(prevPeg!==idx){vel=-4; swing=Math.min(swing,-.37);prevPeg=idx}
+ for(let k=0;k<6;k++){vel+=(-980*swing-34*vel)*dt/6;swing+=vel*dt/6}
+ if(gap<.059)swing=Math.min(swing,-.48*(1-gap/.059));
+ $('#pointer').style.transform='rotate('+swing+'rad)';
+ $('#wheelWrap').classList.toggle('danger',w<1.6&&Wheel.segs[idx].type==='bankrupt');
+}
+function beginSpin(){landed=false;prevPeg=Wheel.indexAt();$('#wheelWrap').classList.add('spin')}
+function endSpin(){
+ landed=true;Wheel.draw();$('#wheelWrap').classList.remove('spin','danger');
+ swing=vel=0;let p=$('#pointer');p.animate([{transform:p.style.transform||'none'},{transform:'rotate(7deg)'},{transform:'rotate(-3deg)'},{transform:'none'}],{duration:245});p.style.transform='none';
+}
+const aircraft=['LE TRAIN D’ATTERRISSAGE','LA TOUR DE CONTRÔLE','UN VOL DE NUIT','LE PILOTE DE LIGNE','UN MOTEUR À RÉACTION','LA PISTE DE DÉCOLLAGE','UNE AILE DELTA','LE COMMANDANT DE BORD','LE PLAN DE VOL','UN VIRAGE EN MONTÉE','UN AVION DE CHASSE','LA CABINE DE PILOTAGE','UN HÉLICOPTÈRE','LE RADAR MÉTÉO','LES FEUX DE NAVIGATION','UN AVION CARGO','LA CARTE D’EMBARQUEMENT','UN SIMULATEUR DE VOL','UN VOL LONG COURRIER','LA BOÎTE NOIRE','UNE APPROCHE À VUE','LES FREINS DE ROUE','LA VITESSE DE CROISIÈRE','LE PONT AÉRIEN','UNE MONTGOLFIÈRE','LE ROULAGE AU SOL','UN BIPLACE','LES VOLETS DE COURBURE','LE MUR DU SON','LA VOLTIGE AÉRIENNE'].map(t=>['Aviation',t.replaceAll('’',"'")]).filter(x=>layoutPuzzle(x[1]));
+function themed(final){
+ if(!S.theme)return final?pickFrom(HARD_FINALS,'f2'):pickFrom(PUZZLES,'p');
+ let p=PUZZLES.concat(aircraft).filter(x=>x[0]===S.theme),k='theme-'+S.theme;
+ if(final){
+ const candidates=p.filter((x,i)=>!(S.gameUsed[k]||[]).includes(i)).sort((a,b)=>finalDifficulty(b[1]).distinct-finalDifficulty(a[1]).distinct);
+ if(candidates.length)return candidates[Math.floor(Math.random()*Math.min(4,candidates.length))];
+ }
+ if((S.gameUsed[k]||[]).length>=p.length)S.gameUsed[k]=[];
+ return pickFrom(p,k)
+}
+function strategy(p){
+ let behind=Math.max(...S.players.map(x=>x.bank))-p.bank;
+ return ({nerv:-.09,zen:-.04,joke:.06,boss:.105,fun:.03,calc:p.round>2200?-.12:.01}[p.persona]||0)+(behind>p.round+2500?.06:0)
+}
+function falseGuess(pz){
+ const candidates=PUZZLES.filter(([c,t])=>c===pz.cat&&t!==pz.text&&keyOf(t).length===Board.letterCells().length&&Board.letterCells().every((v,i)=>!v.shown||v.ch===keyOf(t)[i]));
+ if(candidates.length)return candidates[0][1];
+ return 'Je ne trouve plus…';
+}
+function counter(el,n,last=Number(el.dataset.n)){
+ el.dataset.n=n;if(!Number.isFinite(last)||last===n||TURBO<1){el.textContent=fmt(n);return}
+ let t=performance.now();function tick(){if(!el.isConnected||Number(el.dataset.n)!==n)return;let r=Math.min(1,(performance.now()-t)/470);el.textContent=fmt(Math.round(n+(last-n)*(1-r)**3));if(r<1)requestAnimationFrame(tick)}tick()
+}
+const previous=new WeakMap();
+function score(d,p){counter(d.querySelector('.rd'),p.round,previous.get(p));previous.set(p,p.round)}
+function touchKeys(){
+ $('#modal').classList.add('typing');const box=document.createElement('div');box.id='touchKeys';
+ for(let c of 'AZERTYUIOPQSDFGHJKLMWXCVBN'){let b=document.createElement('button');b.textContent=c;b.onclick=()=>{if(!S.paused)S.boardInput?.key(c)};box.append(b)}
+ $('#modalBtns').before(box)
+}
+function countdown(t){$('#modalTimer').dataset.sec=Math.ceil(t/1000)+' s';$('#modal').classList.toggle('urgent',t<5000)}
+function scene(html){$('#scene')?.remove();let d=document.createElement('div');d.id='scene';d.innerHTML=html;$('#stage').append(d);return d}
+function skipIntro(){S.intro?.()}
+async function intro(){
+ if(S.compact||TURBO<1)return;
+ let d=scene('<h1>LA ROUE DE LA FORTUNE</h1><button class="linkbtn">Passer l’introduction　›</button>');
+ film(d);
+ await new Promise(resolve=>{let id=setTimeout(resolve,3700);S.intro=()=>{clearTimeout(id);resolve()};d.onclick=S.intro});S.intro=null;d.remove()
+}
+async function openEnvelope(seg,won){
+ if(TURBO<1)return;let d=scene('<p>Enveloppe '+esc(seg.cname)+'</p><div id="env"><b>'+fmt(seg.amount)+'</b></div><p>'+(won?'Bravo !':'Le montant en jeu')+'</p>');
+ await wait(2300,true);d.remove()
+}
+function celebrate(p){
+ $('#prizes')?.remove();let d=document.createElement('div');d.id='prizes';$('#resList').after(d);
+ (p.won||[]).forEach((z,i)=>{let b=document.createElement('span');b.textContent=(i?'　•　':'')+(z.full||z.name)+' '+fmt(z.value);d.append(b);b.animate([{opacity:0},{opacity:1}],{duration:450,delay:550*i,fill:'both'})});
+ if(TURBO<1||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ for(let i=0;i<95;i++){let b=document.createElement('i');b.style.cssText='pointer-events:none;position:absolute;top:-20px;width:10px;height:18px;left:'+rnd(0,100)+'%;background:'+PALETTE[i%8];$('#results').append(b);b.animate([{transform:'none'},{transform:'translate('+rnd(-130,130)+'px,1200px) rotate(710deg) rotateY(530deg)'}],{duration:rnd(2500,4800),delay:rnd(0,1400)}).onfinish=()=>b.remove()}
+}
+function checkpoint(v){
+ if(TURBO===1)try{localStorage.setItem('studioSave',JSON.stringify({...v,players:S.players,used:S.gameUsed,jackpot:S.jackpot,settings:S.settings,theme:S.theme,direct:S.direct,compact:S.compact}))}catch{}
+}
+function setupStudio(){
+ const $id=id=>document.getElementById(id);
+ const c=document.createElement('canvas');c.width=c.height=1040;c.getContext('2d').drawImage($('#wheel'),0,0);$('#sample').append(c);
+ for(let t of [...new Set(PUZZLES.concat(aircraft).map(x=>x[0]))].sort((a,b)=>a.localeCompare(b,'fr')))$('#theme').add(new Option(t,t));
+ const refresh=()=>{
+ let humans=[0,1,2].filter(i=>i<nbPlayers()&&$id('sType'+i).value==='human');
+ document.querySelectorAll('.bz').forEach((b,i)=>b.textContent=humans.includes(i)?'Buzzer • '+(humans.length===1?'Espace':(humans.length===2?['Ctrl gauche','0 pavé num.']:['Ctrl gauche','Espace','0 pavé num.'])[humans.indexOf(i)])+' ou touche '+(i+1):'');
+ $('#planBox').classList.toggle('hidden',!!$('#theme').value);
+ $('#bind').textContent=($('#theme').value?'Toutes les énigmes utilisent ce thème • classiques puis express et finale. ':'')+($('#direct').checked?'Sur le téléphone, choisissez Animateur. Saisissez ici le code indiqué sur cet appareil.':'');
+ $('#pair').innerHTML=$('#direct').checked?'<input id="hostCode" inputmode="numeric" placeholder="Code à 6 chiffres" maxlength="6" style="width:158px;height:36px;font-size:17px">':'';
+ Remote.push()
+ };
+ $('#setup').addEventListener('change',e=>{if(e.target.id!=='hostCode'){refresh();if(presenter&&$('#direct').checked)$('#pair').textContent='✓ Animateur connecté'}});
+ function configure(m){
+ $('#lobby').classList.add('hidden');$('#direct').checked=m==='present';$('#theme').value=m==='topic'?'Cinéma':'';$('#compact').checked=m==='quick';$('#mute').checked=m==='present'||!['music','sfx','crowd','voice'].some(k=>S.settings[k]);
+ if(!['custom','topic'].includes(m)){
+ $('#optPlayers').value='3';applyPlayerCount();$('#optFormat').value=m==='quick'?'short':'long';
+ for(let i=0;i<3;i++){let human=!i||['party','present'].includes(m);$id('sType'+i).value=human?'human':'moyen';if(i)$id('sName'+i).value=human?'Joueur '+(i+1):AI_NAMES[i-1]}
+ renderPlanUI();if(m==='classic'||m==='quick')document.querySelectorAll('#planBox select').forEach((s,i)=>s.value=PLAN_DEFAULT[$('#optFormat').value][i])
+ }
+ refresh();Remote.showInfo();if(m==='quick')$('#btnStart').click()
+ }
+ for(let m of ['classic','party','present','quick','custom','topic'])$id(m).onclick=()=>configure(m);
+ $('#home').onclick=()=>$('#lobby').classList.remove('hidden');
+ $('#btnStart').onclick=()=>{readSetup();if($('#mute').checked)Object.assign(S.settings,{music:false,sfx:false,crowd:false,voice:false});else if(!['music','sfx','crowd','voice'].some(k=>S.settings[k]))Object.assign(S.settings,{music:true,sfx:true,crowd:true,voice:true});applyToggles();startGame()};
+ let cp=JSON.parse(localStorage.getItem('studioSave')||'null');
+ if(cp){$('#resume').hidden=false;$('#resume').onclick=()=>{S.resume=cp;S.players=cp.players.map(p=>({...p}));S.settings=cp.settings;$('#theme').value=cp.theme;$('#direct').checked=cp.direct;$('#compact').checked=cp.compact;startGame()}}
+ extras();if(PARAMS.has('demo'))$('#lobby').classList.add('hidden');
+}
+
+
+let presenter=null,gate=null,lastHost='',hostPending=null;
+const activeSeat=()=>S.buzz?.answering?S.buzz.who:S.cur;
+function feedback(ok){Remote.send('phone',{type:'feedback',seat:activeSeat(),ok:!!ok})}
+function controlState(){
+ let i=activeSeat(),p=S.players[i], c=S.choice;
+ return {presenting:S.started?S.direct:!!$('#direct')?.checked, paused:S.paused,owner:p?.type==='human'?i:-1,
+ stats:S.players.map(p=>[p.bank,p.round]),text:!!S.modalText,partial:!!S.boardInput?.partial,seq:S.boardInput?.seq,
+ prompt:S.boardInput||S.modalText||c?.options?$('#modalTitle').textContent:$('#hostText').textContent,
+ opts:c?.options||null, letters:S.letterPick?[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].filter(L=>!S.letterPick.allow(L)).join(''):'',
+ cancelLetter:!!S.letterPick?.cancellable, action:S.action?{v:S.action.canVowel,s:S.action.canSolve}:null}
+}
+function hostSend(){
+ if(!presenter||!$('#direct').checked)return;
+ const m={type:'desk',phase:Remote.phase,gate:gate?.name,paused:S.paused,answer:gate?'':Board.text||'',category:$('#category').textContent,
+ prompt:$('#hostText').textContent,judge:!!S.boardInput&&!S.boardInput.partial,finished:S.finished,turn:S.players[activeSeat()]?.name};
+ const str=JSON.stringify(m);if(lastHost===str&&Date.now()-presenter.sent<1600)return;
+ presenter.sent=Date.now();lastHost=str;
+ if(presenter.conn){if(presenter.conn.open)presenter.conn.send(m)}
+ else fetch(Remote.base+'/send',{method:'POST',body:JSON.stringify({to:'phone',target:presenter.id,msg:m})}).catch(()=>{})
+}
+function studioMessage(m,conn){
+ if(!m.id)return false;
+ if(m.type==='pair'){
+ const pin=gate?$('#reconnect'):$('#hostCode');
+ if((!S.started||gate)&&$('#direct').checked&&m.pin&&m.pin===pin?.value&&/^\d{6}$/.test(m.pin)){
+ presenter={id:m.id,conn};$('#pair').textContent='✓ Animateur connecté';if(gate)pin.replaceWith('✓ Animateur connecté');hostSend()
+ }
+ return true}
+ if(m.type==='deskCmd'){
+ if(!S.direct||presenter?.id!==m.id||presenter.conn!==conn)return true;
+ if(m.cmd==='next')gate?.done();
+ if(m.cmd==='pause'&&!S.choice&&!S.rulesOpen)togglePause();
+ if(!S.paused&&S.boardInput&&!S.boardInput.partial&&['yes','no'].includes(m.cmd))S.boardInput.judge(m.cmd==='yes');
+ return true}
+ if(m.type!=='ctrl')return false;
+ if(S.paused||S.finished||m.seat!==activeSeat()||S.players[m.seat]?.type!=='human')return true;
+ const k=m.cmd;
+ if(S.choice?.options&&Number.isInteger(k)&&k>=0&&k<S.choice.n)S.choice.pick(k);
+ else if(S.letterPick&&/^[A-Z]$/.test(k))tryLetter(k);
+ else if(k==='cancel')cancelLetter();
+ else if(k==='vowel'&&S.action?.canVowel)resolveAction({type:k});
+ else if(k==='solve'&&S.action?.canSolve)resolveAction({type:k});
+ else if(k==='text'&&S.modalText)S.submitText?.(String(m.v).slice(0,100));
+ else if(k==='submit'&&S.boardInput&&m.seq===S.boardInput.seq&&Array.isArray(m.v)){
+ let b=S.boardInput;S.batch=true;
+ try{m.v.slice(0,56).forEach((v,i)=>{b.goto(i);b.key(/^[A-Z]$/.test(v)?v:'Delete')})}finally{S.batch=false}b.key('Enter')
+ }
+ return true
+}
+function transitionGate(name){
+ if(!S.direct||TURBO<1)return;
+ let d=scene('<p>MODE ANIMATEUR</p><h1>'+esc(name)+'</h1><button class="bigbtn">Lancer sur le plateau</button>');
+ d.insertAdjacentHTML('beforeend','<input id="reconnect" maxlength="6" placeholder="Code animateur" inputmode="numeric">');
+ return new Promise(r=>{gate={name,done(){gate=null;d.remove();r()}};d.querySelector('button').onclick=gate.done;hostSend()})
+}
+setInterval(()=>{if(Remote.ok){Remote.push();hostSend()}},180);
+
+
 init();
 </script>
 </body>
