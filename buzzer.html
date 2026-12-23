@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -62,12 +63,47 @@ header .t{font-weight:900;letter-spacing:.5px;color:#ffd400}
 #app.desk>:not(header):not(#extra){display:none!important}
 #app.pick #buzz{display:none!important}
 #buzz.spin{max-height:36vh;width:min(70vw,36vh)}
+/* BEGIN mobile.css */
+#mini{width:min(94%,440px);margin:7px auto;color:var(--seat);font-size:14px;text-align:center;line-height:1.55}
+.mask{display:grid;grid-template-columns:repeat(14,1fr);gap:2px;max-width:370px;margin:4px auto}
+.mask i{aspect-ratio:1/1.26;display:grid;place-content:center;background:#fffcf3;color:#151334;font:800 min(4vw,16px) system-ui;border-radius:2px}
+.mask i.void{background:#ffffff1a}
+#app{background:radial-gradient(ellipse at top,color-mix(in srgb,var(--seat,#8157fa) 23%,transparent),transparent 66%)}
+#app.desk{background:linear-gradient(165deg,#262056,#100c26 60%)}
+.deskPanel{width:100%;padding-bottom:30px}
+#extra .deskPanel button{font-size:15px;margin:4px;padding:12px}
+#extra .deskPanel .paper{margin:12px auto;padding:16px;border:1px solid #ffc5567a;border-radius:18px;background:#110d30}
+#extra .deskPanel .paper strong{font-size:22px;line-height:1.22}
+#extra .deskPanel .paper small,.regieHead{text-transform:uppercase;text-align:center;letter-spacing:1.5px;font-weight:800;font-size:12px;color:#e3dafc}
+.regieHead{margin:15px 0 7px}
+#extra .deskPanel button[data-h=next]{display:block;width:94%;margin:12px auto;padding:15px}
+#extra .deskPanel .warn{background:#a33148}
+#extra button[data-h=read]{background:transparent;font-size:13px;padding:7px}
+#app:has(.mask) #buzz:not(.spin){max-height:34vh;width:min(34vh,72vw);font-size:min(9vw,46px)}
+#app:has(#typer[style*="flex"]) #status{display:none}
+#app:has(#typer[style*="flex"]) #extra p{font-size:13px;margin:2px}
+#mobileClock{font-size:18px;font-weight:900;color:#ffdd75}
+#app #gauge div{background:linear-gradient(90deg,#2cdd8f,#f8da44,#ff514b)}
+@media(orientation:landscape) and (max-height:560px){
+ #app:not(.desk){display:grid;grid-template-columns:37% 1fr;grid-auto-flow:row;align-content:start;gap:4px 12px;padding:8px 18px}
+ #app:not(.desk) header{grid-column:1/-1}
+ #app:not(.desk) #me,#app:not(.desk) #mini,#app:not(.desk) #status{grid-column:1;margin:0;font-size:14px}
+ #app:not(.desk) #buzz{grid-column:2;grid-row:2/5;max-height:46vh;width:46vh;font-size:26px}
+ #app:not(.desk) #extra,#app:not(.desk) #gauge{grid-column:2;margin:0}
+ #app:not(.desk) #typer{grid-row:2/6;grid-column:2}
+ #app.pick #extra{grid-row:2/6}
+ #app:not(.desk) #seats{grid-column:1/-1}
+ #extra .lets button{padding:5px;margin:2px}
+}
+
+/* END mobile.css */
+
 .c1{background:linear-gradient(#dea60f,#995700)}.c2{background:linear-gradient(#1e88e5,#0d3f8a)}
 </style>
 </head>
 <body>
 <div id="app">
-  <header><span class="t">LA ROUE DE LA FORTUNE</span><span id="net" class="bad">connexion…</span></header>
+  <header><span class="t">LA ROUE DE LA FORTUNE</span><span id="net" class="bad">connexion…</span><span id="mobileClock"></span></header>
   <div id="me"></div>
   <div id="status">Connexion au jeu…</div>
   <div id="seats"></div>
@@ -87,8 +123,8 @@ const QS = new URLSearchParams(location.search);
 const NS = QS.get('id') ? '_' + QS.get('id') : '';   // ?id=… : plusieurs « téléphones » dans un même navigateur (tests)
 const DELAY = Math.max(0, +QS.get('delay') || 0);  // ?delay=ms : latence simulée (tests), moitié à l'aller, moitié au retour
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const ID = (localStorage.getItem('rdlf_phone_id' + NS) || (Math.random().toString(36).slice(2, 10)));
-localStorage.setItem('rdlf_phone_id' + NS, ID);
+const ID = (sessionStorage.getItem('rdlf_phone_id' + NS) || (Math.random().toString(36).slice(2, 10)));
+sessionStorage.setItem('rdlf_phone_id' + NS, ID);
 let seat = localStorage.getItem('rdlf_phone_seat' + NS); seat = seat === null ? null : +seat;
 let state = null, lastState = 0, pressedAt = 0;
 
@@ -143,14 +179,14 @@ function seatName(){ const s = state && state.seats && state.seats.find(x => x.i
 function onGame(m){
   if (!m || typeof m !== 'object') return;
   if (DELAY && !m._d){ m._d = 1; setTimeout(() => onGame(m), DELAY / 2); return; }
-  if(m.type==='desk'){if(desk){data=m;render()}return}if(m.type==='feedback'&&m.seat===seat){navigator.vibrate?.(m.ok?[60,40,90]:280);return}if (m.type === 'sync'){ const f = pendingSync.get(m.a); if (f){ pendingSync.delete(m.a); f(m); } }
+  if(m.type==='desk'){if(desk){data=m;seenDesk=Date.now();render()}return}if(m.type==='feedback'&&m.seat===seat){navigator.vibrate?.(m.ok?[60,40,90]:280);return}if (m.type === 'sync'){ const f = pendingSync.get(m.a); if (f){ pendingSync.delete(m.a); f(m); } }
   else if (m.type === 'gameHello'){ hello(); }
-  else if (m.type === 'state'){ state = m; lastState = Date.now(); render(); }
+  else if (m.type === 'state'){ state = m; if(state.seats?.length&&seat!==null&&!state.seats.some(s=>s.i===seat)){seat=null;hello()} lastState = Date.now(); render(); }
   else if (m.type === 'buzzResult' && m.seat === seat){ if (navigator.vibrate) navigator.vibrate(m.won ? [80, 60, 160] : 30); }
 }
 function connect(){   // relais local (SSE)
   const es = new EventSource('/events?role=phone&id='+encodeURIComponent(ID));
-  es.onopen = () => { setNet('connecté', 'ok'); hello(); };
+  es.onopen = () => { setNet('connecté', 'ok'); hello();if(desk)send({type:'pair',pin}); };
   es.onerror = () => setNet('reconnexion…', 'bad');
   es.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } onGame(m); };
 }
@@ -215,7 +251,7 @@ function render(){ if(panel())return;
   sb.style.display = 'none';
   if (setHTML($('#me'), `<span class="c${seat}" style="padding:2px 12px;border-radius:12px">${esc(seatName())}</span><button id="chg">changer</button>`))
     $('#chg').onclick = () => { seat = null; localStorage.removeItem('rdlf_phone_seat' + NS); render(); };
-  const q = state.quick, open = q && state.open.includes(seat) && state.who === -1;
+  const q = state.quick, open = !state.paused && q && state.open.includes(seat) && state.who === -1;
   const mine = (q && state.who === seat)||state.typing?.seat===seat;
   const canType = !!( state.typing && state.typing.seat === seat);
   typing=!!canType;
@@ -310,14 +346,78 @@ function press(e){
 $('#buzz').addEventListener('pointerdown', press);
 $('#buzz').addEventListener('contextmenu', e => e.preventDefault());
 
-let desk=false,pin='',data=null,draft=null;
-function panel(){
+let seenDesk=0;let desk=false,pin='',data=null,draft=null;
+/* BEGIN mobile.js */
+function regie(el){
+ if(!data||Date.now()-seenDesk>6500){
+  setHTML(el,'<p>Saisissez ce code sur le PC, au menu, en pause ou entre les manches.</p><strong>'+pin+'</strong><button id="leave">Retour</button>');return
+ }
+ const d=data,bt=(cmd,title,cls='')=>'<button class="'+cls+'" data-h="'+cmd+'">'+title+'</button>';
+ const seatButtons=d.crew.map((p,i)=>'<button data-seat="'+i+'">'+esc(p.name)+' · '+p.score+' €<br><small>'+p.pot+' € en jeu · '+esc(p.link)+'</small></button>').join('');
+ const clock=d.time!=null?' • '+d.time+' s':'';
+ setHTML(el,`<div class="deskPanel">
+ <div class="regieHead">RÉGIE　•　${esc(d.gate||d.phase||'Préparation')} ${clock}</div>
+ <div class="paper"><small>CONFIDENTIEL　/　${esc(d.category||'Plateau')}</small>
+ <strong>${esc(d.answer||'En attente')}</strong>${d.answer?bt('read','Écouter la prononciation'):''}
+ ${d.fact?'<p>'+esc(d.fact)+'</p>':''}</div>
+ ${d.gate?bt('next','Lancer cette séquence','ok')+bt('switch','Changer d’énigme')+(d.custom?bt('custom','Créer une énigme'):''):
+ d.finished?'<p>Partie terminée</p>':`<p>${esc(d.turn||'')}　${esc(d.prompt||'')}</p>
+ ${d.pending?bt('undo','Annuler • '+esc(d.pending),'warn'):d.judge&&!d.paused?bt('yes','Réponse juste','ok')+bt('no','Refuser','warn'):''}
+ ${bt('pause',d.paused?'Reprendre':'Pause')}${d.time!=null?bt('time','+ 5 s'):''}
+ ${d.answer&&!d.paused?bt('reveal','Afficher la solution sur la TV'):''}`}
+ <p>${esc(d.feedback)}</p>
+ <div class="regieHead">SCORES　•　TOUCHER POUR CORRIGER</div>${seatButtons}${d.undo?bt('undoScore','Annuler la correction'):''}
+ <div class="regieHead">AMBIANCE</div>
+ ${[['crowd','Public'],['suspense','Suspense'],['jingle','Jingle']].map(([k,t])=>'<button data-sound="'+k+'">'+t+'</button>').join('')}
+ <br><button id="leave">Quitter la régie</button></div>`)
+}
+function dispatchDesk(b){
+ if(!data)return;
+ const m={type:'deskCmd',cmd:b.dataset.h,seq:data.seq,ticket:data.ticket};
+ if(b.dataset.sound){m.cmd='sound';m.kind=b.dataset.sound}
+ if(b.dataset.seat!=null){
+  const i=+b.dataset.seat,v=prompt('Correction du total de '+data.crew[i].name+' en euros (+ ou −)','500');
+  if(!v||!Number.isInteger(Number(v))||Math.abs(Number(v))>100000)return;
+  m.cmd='score';m.n=Number(v);m.i=i
+ }
+ if(m.cmd==='read'){
+  if(!window.speechSynthesis){alert(data.clue);return}
+  const msg=new SpeechSynthesisUtterance(data.clue);msg.lang='fr-FR';msg.rate=.87;
+  msg.voice=speechSynthesis.getVoices().find(v=>v.localService&&v.lang.startsWith('fr'))||null;
+  speechSynthesis.cancel();speechSynthesis.speak(msg);return
+ }
+ if(m.cmd==='custom'){
+  m.line=prompt('Solution privée • 4 lignes de 12 à 14 cases');if(!m.line)return;
+  m.category=prompt('Thème',data.category);if(!m.category)return
+ }
+ if(m.cmd==='reveal'&&!confirm('Montrer la réponse sur le plateau ?'))return;
+ send(m)
+}
+const mini=document.createElement('section');mini.id='mini';$('#me').after(mini);
+function updateMini(){
+ mini.hidden=!!(desk||seat===null||!state||Date.now()-lastState>9000||state.typing?.seat===seat);
+ if(mini.hidden)return;
+ $('#app').style.setProperty('--seat',['#fc5871','#ffbd40','#6bbaff'][seat]);
+ const cells=[...(state.board||'')];
+ const grid=cells.some(x=>x!==' ')?'<div class="mask">'+cells.map(x=>'<i class="'+(x===' '?'void':'')+'">'+(x==='□'?'':esc(x))+'</i>').join('')+'</div>':'';
+ setHTML(mini,'<b>'+esc(state.puzzleCat||state.phase||'')+(state.clock!=null?'　'+state.clock+' s':'')+'</b>'+grid+(state.first?'Premier buzz • '+esc(state.first):''))
+}
+function wake(){if(navigator.wakeLock&&document.visibilityState==='visible')navigator.wakeLock.request('screen').catch(()=>{})}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)return;
+ wake();hello();
+ if(MODE==='p2p'&&!conn?.open)retry();if(desk)send({type:'pair',pin})
+});
+
+/* END mobile.js */
+
+function panel(){updateMini(); $('#mobileClock').textContent=state?.clock!=null?state.clock+' s':'';
  const el=$('#extra'),app=$('#app');app.classList.toggle('desk',desk);app.classList.remove('pick');
  if(desk){
- if(!data){setHTML(el,'<p>Saisissez ce code dans la configuration du jeu avant le départ.</p><strong>'+pin+'</strong><button id="leave">Retour</button>')}
- else{setHTML(el,'<p>RÉGIE • '+esc(data.phase)+'</p><strong>'+esc(data.gate||data.category||'Plateau')+'</strong>'+
- (data.gate?'<button data-h="next" class="ok">Lancer cette séquence</button>':'<p>'+esc(data.prompt)+'</p><strong>'+esc(data.answer)+'</strong><p>'+esc(data.turn||'')+'</p>'+
- (data.judge?'<button class="ok" data-h="yes">Réponse juste</button><button data-h="no">Refuser</button>':'')+'<button data-h="pause">'+(data.paused?'Reprendre':'Pause')+'</button>')+'<br><button id="leave">Quitter la régie</button>')}
+ regie(el)
+
+
+
  return true}
  if(!state||Date.now()-lastState>9000){setHTML(el,'');return false}
  let html=state.presenting&&seat===null?'<button id="presenter">Animateur</button>':'';
@@ -336,7 +436,7 @@ function panel(){
  if(state.letters||state.opts||state.text||state.action&&!state.action.s&&!state.action.v&&state.spin<0)app.classList.add('pick')
  }
  if(!state.typing||state.typing.seat!==seat)draft=null;
- setHTML(el,html);
+ if(!state.text||!$('#reply'))setHTML(el,html);
  return false
 }
 function privateKey(k,extra){
@@ -351,12 +451,13 @@ function privateKey(k,extra){
 }
 $('#extra').onclick=e=>{
  let b=e.target.closest('button');if(!b)return;
- if(b.id==='presenter'){desk=true;pin=String(Math.floor(100000+Math.random()*900000));data=null;render()}
- else if(b.id==='leave'){desk=false;data=null;render()}
- else if(b.dataset.h)send({type:'deskCmd',cmd:b.dataset.h});
+ if(b.id==='presenter'){desk=true;pin=String(Math.floor(100000+Math.random()*900000));sessionStorage.setItem('studioDesk'+NS,pin);data=null;render()}
+ else if(b.id==='leave'){send({type:'deskCmd',cmd:'release'});sessionStorage.removeItem('studioDesk'+NS);desk=false;data=null;render()}
+ else if(b.dataset.h||b.dataset.seat!=null||b.dataset.sound)dispatchDesk(b);
  else if(b.dataset.act){let k=b.dataset.act;send({type:'ctrl',cmd:/^\d+$/.test(k)?+k:k,v:$('#reply')?.value})}
 };
-setInterval(()=>{if(desk&&!data)send({type:'pair',pin})},650);
+if(sessionStorage.getItem('studioDesk'+NS)){seat=null;desk=true;pin=sessionStorage.getItem('studioDesk'+NS)}
+setInterval(()=>{if(desk&&(!data||Date.now()-seenDesk>3800))send({type:'pair',pin})},650);
 
 
 (async () => {
